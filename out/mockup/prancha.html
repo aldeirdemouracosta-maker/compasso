@@ -1,0 +1,231 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Compasso — prancha de mockup</title><style>
+  @font-face { font-family:"Bricolage"; src:url(../../web/fonts/bricolage.woff2) format("woff2"); font-weight:200 800; font-display:swap; }
+  @font-face { font-family:"Instrument"; src:url(../../web/fonts/instrument.woff2) format("woff2"); font-weight:400 700; font-display:swap; }
+
+  :root {
+    --bg:#0E3440; --bg-deep:#0A2831; --raise:#124350; --line:#1D5160; --line-soft:#174654;
+    --ink:#EAF4F3; --mute:#8FB3B8; --faint:#5F8A92;
+    --gold:#F2BE3C; --gold-hi:#F8D56E; --gold-lo:#E0A524; --gold-ink:#2B1F00;
+    --mint:#7FD6C2; --ok:#6FD6A0; --early:#6DB8F5; --late:#FF7A66; --extra:#F2BE3C;
+    --paper:#F8FAF9; --r-lg:16px; --r-md:11px; --r-sm:8px;
+    --f-display:"Bricolage", "Trebuchet MS", system-ui, sans-serif;
+    --f-ui:"Instrument", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing:border-box; }
+  html, body { height:100%; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 var(--f-ui); -webkit-font-smoothing:antialiased; }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  :focus-visible { outline:2px solid var(--gold); outline-offset:2px; border-radius:var(--r-sm); }
+  .ic { width:20px; height:20px; flex:none; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  .ic.solid { fill:currentColor; }
+
+  /* ---------- barra superior ---------- */
+  .top { display:flex; align-items:center; gap:18px; padding:12px 22px; background:var(--bg-deep); border-bottom:1px solid var(--line-soft); }
+  .brand { display:flex; align-items:center; gap:10px; font:700 21px/1 var(--f-display); letter-spacing:-.01em; font-variation-settings:"wdth" 92; }
+  .brand .logo { width:36px; height:36px; border-radius:11px; display:grid; place-items:center; color:var(--gold-ink);
+                 background:linear-gradient(160deg,var(--gold-hi),var(--gold-lo)); box-shadow:0 1px 0 rgba(255,255,255,.55) inset, 0 6px 14px rgba(0,0,0,.28); }
+  .tabs { display:flex; gap:4px; padding:4px; background:rgba(255,255,255,.04); border:1px solid var(--line-soft); border-radius:14px; margin-left:8px; }
+  .tab { display:flex; align-items:center; gap:8px; padding:8px 14px; border:0; background:none; color:var(--mute); font:600 14px var(--f-ui); border-radius:10px; cursor:pointer; transition:background .15s,color .15s; }
+  .tab:hover { color:var(--ink); background:rgba(255,255,255,.05); }
+  .tab[aria-selected="true"] { color:var(--ink); background:var(--raise); box-shadow:0 0 0 1px var(--line) inset; }
+  .tab[aria-selected="true"] .ic { color:var(--gold); }
+  .status { margin-left:auto; display:flex; align-items:center; gap:8px; color:var(--mute); font-size:13px; }
+  .status::before { content:""; width:8px; height:8px; border-radius:50%; background:var(--ok); box-shadow:0 0 0 4px rgba(111,214,160,.16); }
+
+  /* ---------- layout ---------- */
+  .stage { display:grid; grid-template-columns:392px minmax(0,1fr); gap:22px; padding:22px; align-items:start; }
+  .panel[hidden] { display:none; }
+  .side { display:flex; flex-direction:column; gap:12px; position:sticky; top:12px; max-height:calc(100vh - 90px); overflow:auto; padding-right:4px; scrollbar-width:thin; scrollbar-color:var(--line) transparent; }
+  .main { min-width:0; display:flex; flex-direction:column; gap:16px; }
+
+  /* ---------- botões ---------- */
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; height:40px; padding:0 15px; border-radius:var(--r-md); cursor:pointer;
+         border:1px solid var(--line); background:rgba(255,255,255,.04); color:var(--ink); font:600 14px var(--f-ui); white-space:nowrap;
+         transition:background .15s,border-color .15s,transform .06s,box-shadow .15s; }
+  .btn:hover { background:rgba(255,255,255,.09); border-color:var(--faint); }
+  .btn:active { transform:translateY(1px); }
+  .btn.primary { color:var(--gold-ink); border-color:transparent; background:linear-gradient(180deg,var(--gold-hi),var(--gold-lo));
+                 box-shadow:0 1px 0 rgba(255,255,255,.55) inset, 0 -2px 0 rgba(0,0,0,.14) inset, 0 8px 16px rgba(0,0,0,.26); }
+  .btn.primary:hover { background:linear-gradient(180deg,#FBE08A,var(--gold)); }
+  .btn.primary:active { box-shadow:0 2px 6px rgba(0,0,0,.3) inset; }
+  .btn.quiet { background:none; border-color:transparent; color:var(--mute); }
+  .btn.quiet:hover { color:var(--ink); background:rgba(255,255,255,.06); }
+  .btn.icon { width:40px; padding:0; }
+  .btn.sm { height:34px; padding:0 12px; font-size:13px; border-radius:9px; }
+  .btn.play { width:64px; height:64px; padding:0; border-radius:50%; }
+  .btn.play .ic { width:28px; height:28px; }
+  .btn.stop { width:46px; height:46px; border-radius:50%; padding:0; }
+  .btn.on { background:rgba(242,190,60,.14); border-color:rgba(242,190,60,.55); color:var(--gold-hi); }
+  .btn[disabled] { opacity:.45; pointer-events:none; }
+  label.btn input { display:none; }
+
+  /* controle segmentado */
+  .seg { display:inline-flex; padding:3px; gap:2px; background:var(--bg-deep); border:1px solid var(--line-soft); border-radius:12px; }
+  .seg button { display:inline-flex; align-items:center; justify-content:center; gap:6px; height:32px; padding:0 11px; border:0; border-radius:9px; background:none; color:var(--mute);
+                font:600 13px var(--f-ui); cursor:pointer; transition:background .15s,color .15s; }
+  .seg button:hover { color:var(--ink); }
+  .seg button[aria-pressed="true"] { background:var(--raise); color:var(--ink); box-shadow:0 0 0 1px var(--line) inset, 0 2px 6px rgba(0,0,0,.25); }
+  .seg button[aria-pressed="true"] .ic { color:var(--gold); }
+  .seg .ic { width:17px; height:17px; }
+  .seg.fill { display:flex; } .seg.fill button { flex:1; padding:0 6px; }
+
+  /* interruptor */
+  .toggle { display:inline-flex; align-items:center; gap:9px; cursor:pointer; color:var(--ink); font-size:14px; user-select:none; }
+  .toggle input { position:absolute; opacity:0; width:0; height:0; }
+  .toggle .track { width:38px; height:22px; border-radius:99px; background:var(--bg-deep); border:1px solid var(--line); position:relative; transition:background .18s,border-color .18s; flex:none; }
+  .toggle .track::after { content:""; position:absolute; top:2px; left:2px; width:16px; height:16px; border-radius:50%; background:var(--mute); transition:transform .18s,background .18s; }
+  .toggle input:checked + .track { background:rgba(242,190,60,.2); border-color:var(--gold); }
+  .toggle input:checked + .track::after { transform:translateX(16px); background:var(--gold); }
+  .toggle input:focus-visible + .track { outline:2px solid var(--gold); outline-offset:2px; }
+
+  /* campos */
+  .field { display:inline-flex; align-items:center; gap:8px; color:var(--mute); font-size:13px; }
+  input[type=text], input[type=number] { height:38px; padding:0 12px; background:var(--bg-deep); color:var(--ink); border:1px solid var(--line); border-radius:var(--r-md); font:500 14px var(--f-ui); min-width:0; }
+  input[type=number] { width:74px; font-variant-numeric:tabular-nums; }
+  input[type=text]::placeholder { color:var(--faint); }
+  input[type=range] { accent-color:var(--gold); width:100%; }
+  .input-ic { position:relative; flex:1; min-width:0; }
+  .input-ic .ic { position:absolute; left:12px; top:9px; color:var(--faint); width:19px; height:19px; }
+  .input-ic input { width:100%; padding-left:40px; height:40px; }
+
+  /* ---------- painéis recolhíveis ---------- */
+  details.card { background:var(--bg-deep); border:1px solid var(--line-soft); border-radius:var(--r-lg); }
+  details.card > summary { list-style:none; display:flex; align-items:center; gap:12px; padding:13px 15px; cursor:pointer; user-select:none; }
+  details.card > summary::-webkit-details-marker { display:none; }
+  .card .badge { width:34px; height:34px; border-radius:10px; display:grid; place-items:center; background:var(--raise); color:var(--mint); flex:none; }
+  .card .ttl { font:600 17px/1.2 var(--f-display); font-variation-settings:"wdth" 94; }
+  .card .sub { color:var(--mute); font-size:13px; }
+  .card .chev { margin-left:auto; color:var(--faint); transition:transform .2s; }
+  details.card[open] .chev { transform:rotate(180deg); }
+  details.card[open] > summary { padding-bottom:6px; }
+  .card .body { padding:6px 15px 16px; display:flex; flex-direction:column; gap:12px; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .hint { color:var(--mute); font-size:13px; line-height:1.4; }
+  code { font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace; background:rgba(255,255,255,.07); padding:1px 5px; border-radius:5px; }
+
+  /* transporte */
+  .transport { background:linear-gradient(180deg,var(--raise),var(--bg-deep)); border:1px solid var(--line); border-radius:20px; padding:16px; display:flex; flex-direction:column; gap:14px; box-shadow:0 14px 30px rgba(0,0,0,.25); }
+  .transport .main-row { display:flex; align-items:center; gap:14px; }
+  .transport .now { margin-left:auto; text-align:right; }
+  .transport .now b { display:block; font:600 22px/1 var(--f-display); font-variant-numeric:tabular-nums; }
+  .transport .now span { color:var(--mute); font-size:12.5px; }
+  .labelrow { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .labelrow > span { color:var(--mute); font-size:13px; display:flex; align-items:center; gap:7px; }
+  .labelrow .ic { width:17px; height:17px; }
+
+  /* ---------- folha de partitura ---------- */
+  .sheet { background:var(--paper); border-radius:6px 6px 14px 14px; color:#111; box-shadow:0 26px 50px rgba(0,0,0,.34), 0 0 0 1px rgba(0,0,0,.2);
+           position:relative; border-top:6px solid var(--gold); }
+  #score { height:min(64vh,620px); overflow:auto; padding:6px 10px; }
+  .at-cursor-bar { background:rgba(242,190,60,.20); }
+  .at-selection div { background:rgba(242,190,60,.13); }
+  .at-cursor-beat { background:#E0A524; width:3px; }
+  .at-highlight * { fill:#C47F00; stroke:#C47F00; }
+
+  /* ---------- régua de pulso ---------- */
+  .ruler { background:var(--bg-deep); border:1px solid var(--line-soft); border-radius:var(--r-lg); padding:14px 16px 12px; }
+  .ruler header { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:10px; }
+  .ruler h3 { margin:0; font:600 17px var(--f-display); font-variation-settings:"wdth" 94; display:flex; align-items:center; gap:10px; }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; margin-left:auto; }
+  .chip { display:inline-flex; align-items:center; gap:7px; height:30px; padding:0 11px; border-radius:99px; background:rgba(255,255,255,.05); border:1px solid var(--line-soft); font-size:13px; color:var(--mute); }
+  .chip b { color:var(--ink); font-variant-numeric:tabular-nums; font-weight:700; }
+  .chip i { width:9px; height:9px; border-radius:50%; display:block; }
+  .chip.ok i { background:var(--ok); } .chip.early i { background:var(--early); } .chip.late i { background:var(--late); }
+  .chip.miss i { background:transparent; border:2px solid var(--faint); } .chip.extra i { background:var(--extra); border-radius:2px; transform:rotate(45deg); }
+  #ev-canvas { display:block; width:100%; height:92px; border-radius:11px; background:#0B2A33; border:1px solid var(--line-soft); }
+  .laps { display:flex; flex-direction:column; gap:6px; margin-top:10px; }
+  .lap { display:flex; align-items:center; gap:10px; flex-wrap:wrap; font-size:13px; padding:7px 10px; border-radius:10px; background:rgba(255,255,255,.035); }
+  .lap strong { font:600 14px var(--f-display); } .lap .sp { color:var(--mute); }
+  .lap .pct { margin-left:auto; font:700 15px var(--f-display); color:var(--gold-hi); font-variant-numeric:tabular-nums; }
+  .empty { color:var(--mute); font-size:13px; padding:4px 2px; }
+
+  /* ---------- aba de vídeo ---------- */
+  .media { max-width:1000px; margin:0 auto; padding:22px; display:flex; flex-direction:column; gap:16px; }
+  .media-bar { display:flex; gap:10px; flex-wrap:wrap; }
+  .video { aspect-ratio:16/9; width:100%; background:var(--bg-deep); border:1px solid var(--line-soft); border-radius:20px; overflow:hidden; display:grid; place-items:center; }
+  .video iframe, .video video { width:100%; height:100%; border:0; display:block; }
+  .video audio { width:90%; }
+  .video .ph { text-align:center; padding:30px; max-width:420px; color:var(--mute); }
+  .video .ph .ic { width:46px; height:46px; color:var(--gold); margin-bottom:10px; }
+  .video .ph b { display:block; font:600 20px var(--f-display); color:var(--ink); margin-bottom:6px; }
+
+  @media (max-width:1060px) {
+    .stage { grid-template-columns:1fr; padding:14px; }
+    .side { display:contents; }
+    .transport { order:0; } .main { order:1; } details.card { order:2; }
+    .stage { gap:14px; }
+    .top { flex-wrap:wrap; gap:10px; padding:10px 14px; } .tabs { margin-left:0; } .status { margin-left:auto; }
+    #score { height:60vh; }
+  }
+  [hidden] { display:none !important; }
+  textarea { width:100%; min-height:150px; background:var(--bg); color:var(--ink); border:1px solid var(--line); border-radius:11px; padding:10px; font:12.5px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace; resize:vertical; }
+  @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+
+body{height:auto;background:#082229;padding:44px 52px 56px;width:1900px}
+.bt{display:flex;align-items:baseline;gap:18px;margin-bottom:6px} .bt h1{font:700 46px/1 var(--f-display);margin:0;font-variation-settings:"wdth" 90} .bt p{color:var(--mute);margin:0;font-size:17px}
+.wrap{display:grid;grid-template-columns:1180px 1fr;gap:36px;margin-top:26px;align-items:start}
+.frame{border-radius:16px;background:#061c22;border:1px solid var(--line);box-shadow:0 30px 60px rgba(0,0,0,.45);overflow:hidden}
+.frame .bar{height:34px;display:flex;align-items:center;gap:7px;padding:0 14px;background:#0A2831;border-bottom:1px solid var(--line-soft)}
+.frame .bar i{width:11px;height:11px;border-radius:50%;background:#2A5560;display:block} .frame .bar span{margin-left:12px;color:var(--faint);font-size:12.5px}
+.frame img{display:block;width:100%}
+.phones{display:flex;gap:22px;justify-content:center}
+.phone{width:236px;border-radius:38px;background:#061c22;border:7px solid #153f4b;box-shadow:0 30px 60px rgba(0,0,0,.45);overflow:hidden} .phone img{display:block;width:100%}
+.cap{color:var(--mute);font-size:14px;margin:10px 2px 0}
+.kit{margin-top:40px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:26px}
+.box{background:var(--bg-deep);border:1px solid var(--line-soft);border-radius:18px;padding:20px 22px}
+.box h2{margin:0 0 14px;font:600 20px var(--f-display);font-variation-settings:"wdth" 94}
+.icons{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.ico{display:flex;flex-direction:column;align-items:center;gap:7px;padding:12px 4px;border-radius:12px;background:rgba(255,255,255,.035);color:var(--mint)} .ico .ic{width:26px;height:26px} .ico span{color:var(--mute);font-size:12px}
+.stack{display:flex;flex-direction:column;gap:16px} .rowx{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.sws{display:grid;grid-template-columns:repeat(3,1fr);gap:10px} .sw{display:flex;flex-direction:column;gap:3px} .sw i{height:46px;border-radius:11px;border:1px solid rgba(255,255,255,.14);display:block} .sw b{font-size:13.5px} .sw span{color:var(--mute);font-size:12px}
+.type .big{font:700 54px/1 var(--f-display);font-variation-settings:"wdth" 90} .type .syl{font:600 40px/1.1 var(--f-display);color:var(--gold-hi);letter-spacing:.01em}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2.2" fill="currentColor"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M17 3l3 3-3 3"/><path d="M4 11V9a3 3 0 0 1 3-3h13"/><path d="M7 21l-3-3 3-3"/><path d="M20 13v2a3 3 0 0 1-3 3H4"/></symbol>
+  <symbol id="i-metronome" viewBox="0 0 24 24"><path d="M8.6 3h6.8l3.3 16.3a1.6 1.6 0 0 1-1.6 1.9H6.9a1.6 1.6 0 0 1-1.6-1.9z"/><path d="M12 16.5 15.6 6.5"/><circle cx="14.4" cy="9.8" r="1.4" fill="currentColor"/></symbol>
+  <symbol id="i-score" viewBox="0 0 24 24"><path d="M9 18V5.5l10-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="5.5" width="13" height="13" rx="2.8"/><path d="m16 10.2 5-3v9.6l-5-3z"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2.2h7.5A2.5 2.5 0 0 1 21 9.7V10"/><path d="M3 8v9.5A1.5 1.5 0 0 0 4.5 19h13.1a1.5 1.5 0 0 0 1.4-1l2.3-6a1.2 1.2 0 0 0-1.1-1.7H7.4a1.5 1.5 0 0 0-1.4 1L3 17"/></symbol>
+  <symbol id="i-range" viewBox="0 0 24 24"><path d="M7.5 4H4v16h3.5"/><path d="M16.5 4H20v16h-3.5"/><path d="M9 12h6"/><path d="m12.8 9.8 2.2 2.2-2.2 2.2"/></symbol>
+  <symbol id="i-steps" viewBox="0 0 24 24"><path d="M3 20h5v-5h5v-5h5V4h3"/><path d="m16.5 6.5 2-2.5 2 2.5" /></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.6"/><circle cx="12" cy="12" r="1.1" fill="currentColor"/></symbol>
+  <symbol id="i-tap" viewBox="0 0 24 24"><path d="M9 11.5V5.6a1.6 1.6 0 0 1 3.2 0v5"/><path d="M12.2 10.6a1.6 1.6 0 0 1 3.2 0v1.3a1.6 1.6 0 0 1 3.1.3v3.4a6 6 0 0 1-6 6h-.7a5.5 5.5 0 0 1-4.4-2.2L5 15.3a1.5 1.5 0 0 1 2.3-1.9L9 15.2"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11.5" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><path d="M12 18v3"/></symbol>
+  <symbol id="i-keys" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.4"/><path d="M8 19v-5M12 19v-5M16 19v-5"/><path d="M6.8 5v6.6M10.2 5v6.6M13.8 5v6.6M17.2 5v6.6" stroke-width="2.4"/></symbol>
+  <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.6 1.6"/><path d="M9.5 2.8h5"/></symbol>
+  <symbol id="i-drum" viewBox="0 0 24 24"><ellipse cx="12" cy="10" rx="8" ry="3"/><path d="M4 10v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/><path d="m8.5 3.5 2.2 4.2M15.5 3.5l-2.2 4.2"/></symbol>
+  <symbol id="i-bubble" viewBox="0 0 24 24"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4.6 3.8a.5.5 0 0 1-.8-.4V16A2.5 2.5 0 0 1 4 13.5z"/><path d="M8 8.5h8M8 11.5h5"/></symbol>
+  <symbol id="i-off" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19.2 8.8a1.8 1.8 0 0 0 0-2.6l-1.4-1.4a1.8 1.8 0 0 0-2.6 0L4 16z"/><path d="m13.5 6.5 4 4"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.7-6.2L3.5 8.5"/><path d="M3.5 3.5v5h5"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4 17.5a8.5 8.5 0 1 1 16 0"/><path d="m12 17 4-5.5"/><circle cx="12" cy="17" r="1.2" fill="currentColor"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></symbol>
+  <symbol id="i-ruler" viewBox="0 0 24 24"><rect x="2.5" y="8" width="19" height="8" rx="1.6"/><path d="M6 8v3M9.5 8v4.5M13 8v3M16.5 8v4.5M20 8v3" /></symbol>
+  <symbol id="i-sync" viewBox="0 0 24 24"><path d="M20 8a8 8 0 0 0-14.3-2.5L4 7.5"/><path d="M4 3.5v4h4"/><path d="M4 16a8 8 0 0 0 14.3 2.5l1.7-2"/><path d="M20 20.5v-4h-4"/></symbol>
+</svg>
+<div class="bt"><h1>Compasso</h1><p>Estudo por trechos, sílabas rítmicas e avaliação de pulso para quem toca violão ou guitarra.</p></div>
+<div class="wrap">
+  <div><div class="frame"><div class="bar"><i></i><i></i><i></i><span>Partitura e tab — trecho, sílabas Kodály e régua de pulso</span></div><img src="desktop_partitura.png"></div>
+  <p class="cap">Desktop: controles à esquerda, partitura como folha de papel à direita, régua de pulso embaixo.</p></div>
+  <div><div class="phones"><div class="phone"><img src="mobile_topo.png"></div><div class="phone"><img src="mobile_regua.png"></div></div>
+  <p class="cap" style="text-align:center">Celular: transporte, partitura e depois os blocos recolhíveis.</p></div>
+</div>
+<div class="kit">
+  <div class="box"><h2>Ícones</h2><div class="icons"><div class="ico"><svg class="ic"><use href="#i-play"/></svg><span>tocar</span></div><div class="ico"><svg class="ic"><use href="#i-pause"/></svg><span>pausar</span></div><div class="ico"><svg class="ic"><use href="#i-stop"/></svg><span>parar</span></div><div class="ico"><svg class="ic"><use href="#i-repeat"/></svg><span>repetir</span></div><div class="ico"><svg class="ic"><use href="#i-metronome"/></svg><span>metrônomo</span></div><div class="ico"><svg class="ic"><use href="#i-score"/></svg><span>partitura</span></div><div class="ico"><svg class="ic"><use href="#i-video"/></svg><span>vídeo</span></div><div class="ico"><svg class="ic"><use href="#i-folder"/></svg><span>abrir</span></div><div class="ico"><svg class="ic"><use href="#i-range"/></svg><span>trecho</span></div><div class="ico"><svg class="ic"><use href="#i-steps"/></svg><span>sequência</span></div><div class="ico"><svg class="ic"><use href="#i-target"/></svg><span>avaliar</span></div><div class="ico"><svg class="ic"><use href="#i-tap"/></svg><span>bater</span></div><div class="ico"><svg class="ic"><use href="#i-mic"/></svg><span>microfone</span></div><div class="ico"><svg class="ic"><use href="#i-keys"/></svg><span>MIDI</span></div><div class="ico"><svg class="ic"><use href="#i-timer"/></svg><span>latência</span></div><div class="ico"><svg class="ic"><use href="#i-drum"/></svg><span>sílabas</span></div><div class="ico"><svg class="ic"><use href="#i-bubble"/></svg><span>palavras</span></div><div class="ico"><svg class="ic"><use href="#i-off"/></svg><span>sem rótulo</span></div><div class="ico"><svg class="ic"><use href="#i-chev"/></svg><span>abrir bloco</span></div><div class="ico"><svg class="ic"><use href="#i-edit"/></svg><span>editar</span></div><div class="ico"><svg class="ic"><use href="#i-reset"/></svg><span>zerar</span></div><div class="ico"><svg class="ic"><use href="#i-link"/></svg><span>link</span></div><div class="ico"><svg class="ic"><use href="#i-gauge"/></svg><span>velocidade</span></div><div class="ico"><svg class="ic"><use href="#i-save"/></svg><span>salvar</span></div><div class="ico"><svg class="ic"><use href="#i-ruler"/></svg><span>régua</span></div><div class="ico"><svg class="ic"><use href="#i-sync"/></svg><span>sincronia</span></div></div></div>
+  <div class="box stack"><h2>Botões e controles</h2>
+    <div class="rowx"><button class="btn primary play" style="width:64px"><svg class="ic"><use href="#i-play"/></svg></button><button class="btn stop"><svg class="ic"><use href="#i-stop"/></svg></button>
+      <button class="btn primary"><svg class="ic"><use href="#i-repeat"/></svg>Repetir trecho</button><button class="btn"><svg class="ic"><use href="#i-folder"/></svg>Abrir arquivo</button><button class="btn quiet"><svg class="ic"><use href="#i-reset"/></svg>Limpar</button></div>
+    <div class="rowx"><div class="seg"><button>50</button><button>75</button><button aria-pressed="true">100</button><button>125</button></div>
+      <div class="seg"><button aria-pressed="true"><svg class="ic"><use href="#i-tap"/></svg>Bater</button><button><svg class="ic"><use href="#i-mic"/></svg>Microfone</button><button><svg class="ic"><use href="#i-keys"/></svg>MIDI</button></div></div>
+    <div class="rowx"><label class="toggle"><input type="checkbox" checked><span class="track"></span>Metrônomo ligado</label><label class="toggle"><input type="checkbox"><span class="track"></span>Seguir o vídeo</label></div>
+    <div class="rowx"><span class="chip ok"><i></i>no tempo <b>18</b></span><span class="chip early"><i></i>adiantadas <b>3</b></span><span class="chip late"><i></i>atrasadas <b>3</b></span><span class="chip miss"><i></i>perdidas <b>0</b></span><span class="chip extra"><i></i>extras <b>1</b></span></div>
+    <div class="rowx"><div class="input-ic" style="flex:1"><svg class="ic"><use href="#i-link"/></svg><input type="text" placeholder="Cole o link de um vídeo do YouTube"></div></div>
+  </div>
+  <div class="box stack"><h2>Cor e tipografia</h2><div class="sws"><div class="sw"><i style="background:#0E3440"></i><b>Petróleo</b><span>#0E3440</span></div><div class="sw"><i style="background:#0A2831"></i><b>Petróleo fundo</b><span>#0A2831</span></div><div class="sw"><i style="background:#1D5160"></i><b>Linha</b><span>#1D5160</span></div><div class="sw"><i style="background:#F2BE3C"></i><b>Ouro</b><span>#F2BE3C</span></div><div class="sw"><i style="background:#7FD6C2"></i><b>Hortelã</b><span>#7FD6C2</span></div><div class="sw"><i style="background:#6FD6A0"></i><b>No tempo</b><span>#6FD6A0</span></div><div class="sw"><i style="background:#6DB8F5"></i><b>Adiantado</b><span>#6DB8F5</span></div><div class="sw"><i style="background:#FF7A66"></i><b>Atrasado</b><span>#FF7A66</span></div><div class="sw"><i style="background:#F8FAF9"></i><b>Papel</b><span>#F8FAF9</span></div></div>
+    <div class="type"><div class="big">Compasso</div><div class="syl">ta ti-ti ta-a ti-ka-ti-ka</div><p class="hint" style="margin:8px 0 0">Bricolage Grotesque nos títulos e nas sílabas. Instrument Sans nos controles.</p></div></div>
+</div></body></html>

@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Sintaxe do Python
+        run: python -m py_compile pipeline.py midi2alphatex.py serve.py
+
+  pagina:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: A página abre sem erros e os controles respondem
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          python3 serve.py 8766 &
+          sleep 2
+          node .github/ci/page.js

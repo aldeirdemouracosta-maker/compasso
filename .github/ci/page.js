@@ -1,0 +1,29 @@
+const { chromium } = require('playwright');
+(async () => {
+  const b = await chromium.launch();
+  const p = await b.newPage({ viewport: { width: 1300, height: 1000 } });
+  const errs = [];
+  p.on('pageerror', e => errs.push('PAGE ' + e.message));
+  p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|favicon/.test(m.text())) errs.push('CONSOLE ' + m.text()); });
+  await p.goto('http://localhost:8766/web/index.html');
+  await p.click('#t-score');
+  await p.waitForTimeout(1500);
+  const load = async tex => {
+    await p.evaluate(t => { window.__renderDone = false; api.tex(t); }, tex);
+    await p.waitForFunction('window.__renderDone', null, { timeout: 60000 });
+    await p.waitForTimeout(500);
+  };
+  await load('\\title "T"\\tempo 80\\tuning E4 B3 G3 D3 A2 E2\\ts 4 4\\staff{score tabs}\\instrument 25\n.\n0.1.4 3.2.4 0.3.4 2.3.4 |');
+  await p.click('.toggle:has(#hands-on)');
+  const insts = await p.$$eval('#g-inst option', o => o.map(x => x.value).filter(v => v && v !== 'auto'));
+  for (const inst of insts) {
+    await p.selectOption('#g-inst', inst);
+    await p.waitForTimeout(300);
+    for (const h of await p.$$('#g-vis, #g-lh, #g-rh, #g-smart, #g-compact, #g-pat')) {
+      if (await h.isVisible().catch(() => false)) await h.click({ timeout: 1500 }).catch(() => {});
+    }
+  }
+  console.log('instrumentos testados:', insts.length, '| erros:', errs.length ? errs : 'nenhum');
+  await b.close();
+  if (errs.length) process.exit(1);
+})();
