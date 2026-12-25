@@ -45,6 +45,9 @@
   .main { min-width:0; display:flex; flex-direction:column; gap:16px; }
 
   /* ---------- botões ---------- */
+  .tv-slot { min-width:42px; height:44px; padding:0 8px; border-radius:var(--r-sm); border:1px solid var(--line); background:rgba(255,255,255,.04); color:var(--ink); font:inherit; font-size:20px; cursor:pointer; position:relative }
+  .tv-slot small { position:absolute; top:1px; left:4px; font-size:9px; color:var(--mute) }
+  .tv-slot.on { border-color:var(--gold); box-shadow:0 0 0 2px var(--gold) inset; color:var(--gold) }
   .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; height:40px; padding:0 15px; border-radius:var(--r-md); cursor:pointer;
          border:1px solid var(--line); background:rgba(255,255,255,.04); color:var(--ink); font:600 14px var(--f-ui); white-space:nowrap;
          transition:background .15s,border-color .15s,transform .06s,box-shadow .15s; }
@@ -452,6 +455,36 @@
           <button class="btn icon" id="ev-tap" aria-label="Bater agora" title="Bater (barra de espaço)"><svg class="ic"><use href="#i-tap"/></svg></button>
           <button class="btn icon quiet" id="ev-clear" aria-label="Zerar" title="Zerar"><svg class="ic"><use href="#i-reset"/></svg></button></div>
         <div class="row"><button class="btn sm" id="ev-cal"><svg class="ic"><use href="#i-timer"/></svg>Calibrar latência</button><span class="hint" id="ev-lat"></span></div>
+      </div>
+    </details>
+
+    <details class="card" id="tv-card">
+      <summary><span class="badge"><svg class="ic"><use href="#i-drum"/></svg></span><span><div class="ttl">Treino de violão</div><div class="sub" id="tv-sub">Batida e sentido: ↓ para baixo, ↑ para cima</div></span><svg class="ic chev"><use href="#i-chev"/></svg></summary>
+      <div class="body">
+        <select id="tv-pat" aria-label="Padrão de batida" style="width:100%;background:var(--bg-deep);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-sm);padding:6px 8px;font:inherit;font-size:13px"></select>
+        <div id="tv-slots" role="group" aria-label="Slots da batida" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+        <div class="row" style="flex-wrap:wrap">
+          <button class="btn sm" id="tv-add" aria-label="Mais um slot">+ slot</button>
+          <button class="btn sm" id="tv-rem" aria-label="Menos um slot">− slot</button>
+          <button class="btn sm" id="tv-save">★ Salvar como meu padrão</button>
+          <button class="btn sm" id="tv-del" hidden>Excluir este padrão</button>
+        </div>
+        <p class="hint" style="margin:0">Toque num slot para trocar: ↓ para baixo, ↑ para cima, × abafada, · pausa. Cada slot vale uma colcheia.</p>
+        <div class="row" style="flex-wrap:wrap">
+          <button class="btn sm" data-tv-bpm="60">Lento 60</button>
+          <button class="btn sm" data-tv-bpm="80">Estudo 80</button>
+          <button class="btn sm" data-tv-bpm="110">Performance 110</button>
+        </div>
+        <div><div class="labelrow"><span>Andamento</span><span class="field" id="tv-bpm-v">114 BPM</span></div>
+          <input type="range" id="tv-bpm" min="30" max="240" value="114" aria-label="Andamento em BPM"></div>
+        <div><div class="labelrow"><span>Volume</span><span class="field" id="tv-vol-v">100%</span></div>
+          <input type="range" id="tv-vol" min="0" max="100" value="100" aria-label="Volume"></div>
+        <div class="row" style="flex-wrap:wrap"><label class="toggle"><input type="checkbox" id="tv-acc"><span class="track"></span>Acelerar +4 BPM a cada 8 compassos até</label>
+          <span class="field"><input type="number" id="tv-tgt" value="140" min="40" max="240" step="5" aria-label="Andamento alvo"> BPM</span></div>
+        <div class="row"><button class="btn primary" id="tv-play"><svg class="ic"><use href="#i-play"/></svg><span id="tv-play-t">Iniciar</span></button>
+          <span class="hint" id="tv-bars">Compassos tocados: 0</span>
+          <button class="btn sm quiet" id="tv-zero">Zerar</button></div>
+        <p class="hint" style="margin:0">Com o foco aqui: Espaço inicia/pausa, ← → ajustam 1 BPM.</p>
       </div>
     </details>
 
@@ -1507,6 +1540,77 @@ if (song) {
 } else if (params.get('tex')) {
   loadTex(params.get('tex'));
 }
+
+// ---- Treino de violão: metrônomo com padrão de batida e sentido (↓ ↑ × ·) ----
+(() => {
+  const S = t => t.split(' ');
+  const BUILT = { 'Balada Sertaneja': S('D D U . U D'), 'Sertanejo universitário': S('D . D U . U D U'), 'Arrocha': S('D . . U D U D U'), 'Pop balada': S('D . . U . U D U'),
+    'Folk 4/4': S('D . D U . U D U'), 'Rock colcheias': S('D D D D D D D D'), 'Samba': S('D D U . U D U .'), 'Pagode': S('D . D U D . U D'), 'Bossa nova': S('D . D . U D . U'),
+    'Baião': S('D . D U D . D U'), 'Xote': S('D . U D . U D U'), 'Forró': S('D U D U D U D U'), 'Marcha': S('D U D U'), 'Valsa 3/4': S('D . D U D U'),
+    'Reggae': S('. U . U . U . U'), 'Funk abafado': S('M D M U M D M U'), 'Só descidas': S('D D D D') };
+  const NEXT = { D: 'U', U: 'M', M: '.', '.': 'D' }, ARROW = { D: '↓', U: '↑', M: '×', '.': '·' };
+  let custom = {}; try { custom = JSON.parse(localStorage.getItem('tvCustom') || '{}') || {}; } catch (e) {}
+  const st = { name: 'Balada Sertaneja', slots: BUILT['Balada Sertaneja'].slice(), bpm: 114, vol: 100, playing: false, bars: 0, pos: -1 };
+  let actx = null, nextT = 0, idx = 0, timer = null, ui = [];
+  const $$ = id => document.getElementById(id);
+  const all = () => ({ ...BUILT, ...custom });
+  function fillSelect() {
+    const sel = $$('tv-pat'); sel.innerHTML = '';
+    for (const n of Object.keys(BUILT)) sel.add(new Option(n, n));
+    for (const n of Object.keys(custom)) sel.add(new Option('★ ' + n, n));
+    sel.value = st.name in all() ? st.name : '';
+    $$('tv-del').hidden = !(st.name in custom);
+  }
+  function draw() {
+    const box = $$('tv-slots'); box.innerHTML = '';
+    st.slots.forEach((k, i) => { const b = document.createElement('button'); b.className = 'tv-slot' + (st.pos === i ? ' on' : ''); b.innerHTML = '<small>' + (i + 1) + '</small>' + ARROW[k];
+      b.setAttribute('aria-label', 'Slot ' + (i + 1) + ': ' + ({ D: 'para baixo', U: 'para cima', M: 'abafada', '.': 'pausa' })[k]);
+      b.onclick = () => { st.slots[i] = NEXT[k]; st.name = ''; fillSelect(); draw(); }; box.appendChild(b); });
+    $$('tv-bpm').value = st.bpm; $$('tv-bpm-v').textContent = st.bpm + ' BPM'; $$('tv-vol-v').textContent = st.vol + '%';
+    $$('tv-bars').textContent = 'Compassos tocados: ' + st.bars; $$('tv-play-t').textContent = st.playing ? 'Pausar' : 'Iniciar';
+    $$('tv-sub').textContent = (st.name || 'Padrão editado') + ' · ' + st.bpm + ' BPM · ' + st.slots.map(k => ARROW[k]).join(' ');
+  }
+  function click(k, t) {
+    if (k === '.' || !actx) return;
+    const o = actx.createOscillator(), g = actx.createGain(), v = st.vol / 100;
+    const [f0, f1, d, a] = k === 'D' ? [220, 110, .12, .9] : k === 'U' ? [660, 520, .08, .6] : [900, 900, .03, .35];
+    o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d);
+    g.gain.setValueAtTime(a * v, t); g.gain.exponentialRampToValueAtTime(.001, t + d + .02);
+    o.connect(g).connect(actx.destination); o.start(t); o.stop(t + d + .03);
+  }
+  function tick() {
+    while (nextT < actx.currentTime + .12) {
+      const i = idx, k = st.slots[i], t = nextT;
+      click(k, t);
+      setTimeout(() => { if (!st.playing) return; st.pos = i; if (i === 0) { st.bars++; if ($$('tv-acc').checked && st.bars % 8 === 0 && st.bpm < +$$('tv-tgt').value) st.bpm = Math.min(+$$('tv-tgt').value, st.bpm + 4); } draw(); }, Math.max(0, (t - actx.currentTime) * 1000));
+      idx = (idx + 1) % st.slots.length; nextT += 30 / st.bpm;
+    }
+  }
+  function play(on) {
+    st.playing = on;
+    if (on) { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); idx = 0; nextT = actx.currentTime + .05; tick(); timer = setInterval(tick, 25); }
+    else { clearInterval(timer); st.pos = -1; }
+    draw();
+  }
+  $$('tv-play').onclick = () => play(!st.playing);
+  $$('tv-pat').onchange = e => { const n = e.target.value; if (!n) return; st.name = n; st.slots = all()[n].slice(); st.pos = -1; idx = 0; fillSelect(); draw(); };
+  $$('tv-add').onclick = () => { if (st.slots.length < 16) st.slots.push('D'); st.name = ''; fillSelect(); draw(); };
+  $$('tv-rem').onclick = () => { if (st.slots.length > 2) st.slots.pop(); idx = 0; st.name = ''; fillSelect(); draw(); };
+  $$('tv-save').onclick = () => { const n = st.name in custom ? st.name : 'Meu padrão ' + (Object.keys(custom).length + 1); custom[n] = st.slots.slice(); st.name = n;
+    try { localStorage.setItem('tvCustom', JSON.stringify(custom)); } catch (e) {} fillSelect(); draw(); };
+  $$('tv-del').onclick = () => { delete custom[st.name]; try { localStorage.setItem('tvCustom', JSON.stringify(custom)); } catch (e) {} st.name = 'Balada Sertaneja'; st.slots = BUILT[st.name].slice(); fillSelect(); draw(); };
+  document.querySelectorAll('[data-tv-bpm]').forEach(b => b.onclick = () => { st.bpm = +b.dataset.tvBpm; draw(); });
+  $$('tv-bpm').oninput = e => { st.bpm = +e.target.value; draw(); };
+  $$('tv-vol').oninput = e => { st.vol = +e.target.value; draw(); };
+  $$('tv-zero').onclick = () => { st.bars = 0; draw(); };
+  $$('tv-card').addEventListener('keydown', e => {
+    if (e.target.matches('input[type=number],input[type=text]')) return;
+    if (e.key === ' ' && !e.target.matches('button,summary,input')) { e.preventDefault(); e.stopPropagation(); play(!st.playing); }
+    else if (e.key === 'ArrowLeft' && !e.target.matches('select,input[type=range]')) { st.bpm = Math.max(30, st.bpm - 1); draw(); e.preventDefault(); }
+    else if (e.key === 'ArrowRight' && !e.target.matches('select,input[type=range]')) { st.bpm = Math.min(240, st.bpm + 1); draw(); e.preventDefault(); }
+  });
+  fillSelect(); draw();
+})();
 </script>
 </body>
 </html>
