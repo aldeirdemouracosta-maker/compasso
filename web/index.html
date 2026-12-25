@@ -902,10 +902,10 @@ function guitarPattern() {
 function instKind() {
   const v = $('g-inst').value; if (v !== 'auto') return v;
   if (api.score && trackProg() === 46) return 'harp';   // harpa de orquestra (GM 46)
-  { const st0 = api.score && api.score.tracks[0].staves[0], t0 = st0 && st0.tuning, pg = trackProg();
+  { const st0 = api.score && mainStaff(), t0 = st0 && st0.tuning, pg = trackProg();
     if (api.score && (!t0 || !t0.length) && pg >= 16 && pg <= 20) return 'organ';   // órgãos GM 16-20
     if (api.score && (!t0 || !t0.length) && pg >= 0 && pg <= 7) return 'piano'; }   // pauta sem cordas e timbre de piano (GM 0-7)
-  const st = api.score && api.score.tracks[0].staves[0], t = st && st.tuning;
+  const st = api.score && mainStaff(), t = st && st.tuning;
   if (!t) return 'guitar';
   const srt = t.slice().sort((x, y) => x - y), fifths = t.length === 4 && srt.every((v, i) => i === 0 || v - srt[i - 1] === 7);
   if (fifths && srt[0] >= 34 && srt[0] <= 38) return 'cello';   // dó-sol-ré-lá (C2 G2 D3 A3)
@@ -923,6 +923,8 @@ function instKind() {
 const isVln = () => ['violin', 'viola', 'cello'].includes(instKind());
 const isKeys = () => ['harp', 'piano', 'organ'].includes(instKind());
 const isBass = () => instKind() === 'bass';
+// pauta que manda nos dedos: a que tem tablatura (com o baixo em clave de fá ela é a última), senão a primeira
+const mainStaff = () => { const s = api.score.tracks[0].staves; return s.find(x => x.showTablature) || s[0]; };
 const trackProg = () => { const pi = api.score && api.score.tracks[0].playbackInfo; return pi ? pi.program : -1; };
 // tempos de todas as vozes do compasso, na ordem em que soam
 const allBeats = bar => bar.voices.flatMap(v => v.isEmpty ? [] : v.beats).sort((a, b) => a.playbackStart - b.playbackStart);
@@ -1120,7 +1122,7 @@ function computeFingering() {
   if (fingerMap) return fingerMap;
   fingerMap = new Map();
   if (!api.score) return fingerMap;
-  const st = api.score.tracks[0].staves[0], nStr = st.tuning ? st.tuning.length : 6;
+  const st = mainStaff(), nStr = st.tuning ? st.tuning.length : 6;
   let P = 1, VP = 0, lastBow = null, afterRest = false;   // VP (violino): semitons abaixo do dedo 1
   const CEL_FINGER = [0, 1, 1, 2, 2, 4, 4, 4];   // violoncelo na extensão: o dedo 3 não é usado
   const VLN_FINGER = [0, 1, 1, 2, 2, 3, 3, 4];   // semitons acima do dedo-base -> dedo (1ª posição: 1=1, 2=1, 3=2, 4=2, 5=3, 6=3, 7=4)                                           // casa onde o dedo 1 está apoiado
@@ -1260,7 +1262,7 @@ function drawScoreHands() {
       const size = Math.max(19, Math.min(28, vb.w * 2.2)), x = vb.x + vb.w / 2 - size / 2;
       const y = isTab ? bb.visualBounds.y - size - 4 : vb.y - size - (b.text ? 22 : 6);   // pentagrama: sobe mais se a nota já tem rótulo
       if (isTab && (wantLH || wantRH)) {
-        const fm = computeFingering(), rb = bb.realBounds, nS = api.score.tracks[0].staves[0].tuning.length;
+        const fm = computeFingering(), rb = bb.realBounds, nS = mainStaff().tuning.length;
         const crowd = $('g-compact').checked && (vb.w < 24 || b.notes.length > 2);   // trecho rápido ou acorde: etiquetas menores
         const low = b.notes.slice().sort((p, q) => p.string - q.string)[0];
         b.notes.forEach(n => { const f = fm.get(n.id); if (!f) return;
@@ -1301,7 +1303,7 @@ api.activeBeatsChanged.on(e => {
   if (!$('hands-on').checked) return;
   const b = e.activeBeats[0]; lastActiveBeats = e.activeBeats.filter(x => !x.isRest && x.notes.length);
   document.querySelectorAll('.hand-layer .on').forEach(n => n.classList.remove('on'));
-  const nb = isKeys() ? lastActiveBeats[0] : b;   // teclas: as duas mãos (e os pés) tocam ao mesmo tempo, em pautas diferentes
+  const nb = isKeys() ? lastActiveBeats[0] : lastActiveBeats.find(x => x.voice.bar.staff === mainStaff()) || b;   // teclas: as duas mãos (e os pés) tocam ao mesmo tempo, em pautas diferentes
   if (nb && !nb.isRest && nb.notes.length) showGuitarNow(nb.notes[0]);
   (isKeys() ? e.activeBeats : (b ? [b] : [])).forEach(x => document.querySelectorAll(`.hand-layer [data-b="${x.id}"]`).forEach(g => g.classList.add('on')));
   if (!b || b === lastHandBeat) return; lastHandBeat = b;
@@ -1394,7 +1396,7 @@ $('ev-lat').textContent = ev.latency ? `latência: ${ev.latency.toFixed(0)} ms` 
 function expectedOnsets() {                      // ms (tempo da música, sem velocidade) das notas do trecho
   const out = [], bpm = api.score.tempo || 120, msPerTick = 60000 / (bpm * 960);
   const r = api.playbackRange;
-  api.score.tracks[0].staves[0].bars.forEach(bar => {
+  api.score.tracks[0].staves.flatMap(st => st.bars).forEach(bar => {
     bar.voices.forEach(v => v.beats.forEach(b => {
       if (b.isRest || !b.notes.length) return;
       const t = b.absolutePlaybackStart;          // absoluto na música (ticks)
