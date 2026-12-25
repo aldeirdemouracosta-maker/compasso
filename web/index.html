@@ -1573,7 +1573,7 @@ if (song) {
   const NEXT = { D: 'U', U: 'M', M: '.', '.': 'D' }, ARROW = { D: '↓', U: '↑', M: '×', '.': '·' };
   let custom = {}; try { custom = JSON.parse(localStorage.getItem('tvCustom') || '{}') || {}; } catch (e) {}
   const st = { name: 'Balada Sertaneja', slots: BUILT['Balada Sertaneja'].slice(), bpm: 114, vol: 100, playing: false, bars: 0, pos: -1 };
-  let actx = null, nextT = 0, idx = 0, timer = null, gen = 0, chordBar = 0, played = 0, sndBar = 0, sndPlayed = 0, master = null, ring = null;
+  let actx = null, nextT = 0, idx = 0, timer = null, gen = 0, chordBar = 0, played = 0, sndBar = 0, sndPlayed = 0, master = null, body = null, ring = null;
   // Acordes: casas e dedos da 6ª corda (Mi grave) à 1ª; -1 = não tocar.
   const CH = {
     'C': ['x32010', '032010', 'Dó'], 'C7': ['x32310', '032410', 'Dó com sétima'],
@@ -1647,18 +1647,34 @@ if (song) {
   function pluck(midi) {
     if (notes.has(midi)) return notes.get(midi);
     const sr = actx.sampleRate, f = 440 * Math.pow(2, (midi - 69) / 12), N = Math.round(sr / f - .5);
-    const buf = actx.createBuffer(1, Math.round(sr * 1.6), sr), d = buf.getChannelData(0);
-    for (let i = 0; i <= N; i++) d[i] = Math.random() * 2 - 1;
-    for (let i = N + 1; i < d.length; i++) d[i] = .498 * (d[i - N] + d[i - N - 1]);
+    const buf = actx.createBuffer(1, Math.round(sr * 2.6), sr), d = buf.getChannelData(0);
+    // Excitação suavizada (dedo/palheta macia, menos chiado), sem nível contínuo.
+    let x = Float32Array.from({ length: N + 1 }, () => Math.random() * 2 - 1);
+    for (let p = 0; p < 3; p++) x = x.map((v, i) => (v + x[(i + x.length - 1) % x.length]) / 2);
+    const mean = x.reduce((u, v) => u + v, 0) / x.length;
+    x = x.map(v => v - mean);
+    const top = Math.max(...x.map(Math.abs)) || 1;
+    x.forEach((v, i) => { d[i] = v / top * .9; });
+    for (let i = N + 1; i < d.length; i++) d[i] = .499 * (d[i - N] + d[i - N - 1]);   // sustentação mais longa
     const note = { buf, rate: f * (N + .5) / sr }; notes.set(midi, note); return note;
+  }
+  // Corpo do violão: reforça as ressonâncias da caixa e tira o brilho metálico.
+  function makeBody(out) {
+    const band = (type, freq, gain, q) => { const f = actx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.gain.value = gain; f.Q.value = q; return f; };
+    const chain = [band('highpass', 65, 0, .7), band('peaking', 105, 7, 1.4), band('peaking', 210, 5, 1.2), band('peaking', 420, 2, 1), band('lowpass', 3600, 0, .7)];
+    const comp = actx.createDynamicsCompressor();
+    comp.threshold.value = -14; comp.ratio.value = 3; comp.attack.value = .008; comp.release.value = .2;
+    chain.reduce((u, v) => { u.connect(v); return v; }).connect(comp);
+    comp.connect(out);
+    return chain[0];
   }
   function damp(t) { if (ring) { ring.gain.setTargetAtTime(0, t, .012); ring = null; } }
   function strum(k, t, name) {
     let m = [...CH[name][0]].map((c, i) => c === 'x' ? null : OPEN[i] + +c).filter(n => n !== null);
     if (k === 'U') m = m.slice(-4).reverse();   // para cima: pega primeiro as cordas agudas
     damp(t);
-    const g = actx.createGain(), level = (k === 'U' ? .17 : .22) * st.vol / 100;
-    g.gain.setValueAtTime(level, t); g.connect(master);
+    const g = actx.createGain(), level = (k === 'U' ? .13 : .17) * st.vol / 100;
+    g.gain.setValueAtTime(level, t); g.connect(body);
     if (k === 'M') g.gain.setTargetAtTime(0, t + .02, .015); else ring = g;
     m.forEach((n, i) => { const src = actx.createBufferSource(), note = pluck(n); src.buffer = note.buf; src.playbackRate.value = note.rate; src.connect(g); src.start(t + i * .011); });
   }
@@ -1681,7 +1697,7 @@ if (song) {
   function play(on) {
     st.playing = on; gen++;
     if (on) chordBar = played = 0;
-    if (on) { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); master = actx.createGain(); master.connect(actx.destination); ring = null; sndBar = sndPlayed = 0; idx = 0; nextT = actx.currentTime + .05; tick(); timer = setInterval(tick, 25); }
+    if (on) { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); master = actx.createGain(); master.connect(actx.destination); body = makeBody(master); ring = null; sndBar = sndPlayed = 0; idx = 0; nextT = actx.currentTime + .05; tick(); timer = setInterval(tick, 25); }
     else { clearInterval(timer); st.pos = -1; if (master) { master.disconnect(); master = null; } }
     draw();
   }
