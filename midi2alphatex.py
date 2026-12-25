@@ -152,7 +152,7 @@ def render(events, n_bars, per_bar, hold=False):
 
 
 def convert(midi_path, instrument="guitar", bpm=None, title="Transcrição", ts="4/4", grid=16,
-            audio=None, clean=False, voices=False):
+            audio=None, clean=False, voices=False, bass_clef=False):
     tuning = TUNINGS[instrument]
     num, den = (int(x) for x in ts.split("/"))
     per_bar = num * 16 // den  # semicolcheias por compasso
@@ -227,7 +227,7 @@ def convert(midi_path, instrument="guitar", bpm=None, title="Transcrição", ts=
             prev_pos = float(np.mean(fretted))
         events.append((s, placed, max(g[p][0] for p, _ in placed)))
 
-    if voices:
+    if voices or bass_clef:
         melody, bass = split_voices(events, per_bar)
         parts = [render(melody, n_bars, per_bar), render(bass, n_bars, per_bar, hold=True)]
         if not bass:
@@ -245,10 +245,19 @@ def convert(midi_path, instrument="guitar", bpm=None, title="Transcrição", ts=
         f"\\instrument {tuning['program']}",
         ".",
     ]
-    texts = []
-    for body in parts:
-        # 4 compassos por linha para ficar legível
-        texts.append(" |\n".join(" | ".join(body[i:i + 4]) for i in range(0, len(body), 4)))
+    def lines(body):  # 4 compassos por linha para ficar legível
+        return " |\n".join(" | ".join(body[i:i + 4]) for i in range(0, len(body), 4))
+
+    if bass_clef and len(parts) > 1:
+        # três pautas: violão completo (sol, baixo incluído), só o baixo (fá, na altura em que soa) e tablatura
+        tun = f"\\tuning {tuning['tex']}\\instrument {tuning['program']}"
+        head = header[:3] + [header[4], '\\track "Violão"']
+        body = ["\\staff{score}" + tun, "\\voice", lines(parts[0]), "\\voice", lines(parts[1]),
+                "\\staff{score}\\clef f4\\displaytranspose 0" + tun, lines(parts[1]),
+                "\\staff{tabs}" + tun, lines(render(events, n_bars, per_bar))]
+        return "\n".join(head + body) + "\n", bpm, n_bars
+
+    texts = [lines(body) for body in parts]
     if len(texts) > 1:
         texts = ["\\voice\n" + t for t in texts]
     return "\n".join(header) + "\n" + "\n".join(texts) + "\n", bpm, n_bars
@@ -266,8 +275,9 @@ def main():
     ap.add_argument("--audio", help="áudio original, para alinhar pelos tempos reais")
     ap.add_argument("--clean", action="store_true", help="remover harmônicos e notas muito fracas")
     ap.add_argument("--voices", action="store_true", help="baixo e melodia em duas vozes")
+    ap.add_argument("--bass-clef", action="store_true", help="além da partitura do violão, o baixo numa pauta em clave de fá")
     a = ap.parse_args()
-    text, bpm, n = convert(a.midi, a.instrument, a.bpm, a.title, a.ts, a.grid, a.audio, a.clean, a.voices)
+    text, bpm, n = convert(a.midi, a.instrument, a.bpm, a.title, a.ts, a.grid, a.audio, a.clean, a.voices, a.bass_clef)
     with open(a.out, "w", encoding="utf-8") as f:
         f.write(text)
     print(f"alphaTex salvo em {a.out} ({n} compassos, {bpm} bpm)", file=sys.stderr)
