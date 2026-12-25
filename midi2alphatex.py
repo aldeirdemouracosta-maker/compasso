@@ -5,7 +5,8 @@ Uso:
     python midi2alphatex.py entrada.mid saida.alphatex [--instrument guitar|bass] [--bpm 120] [--title "Nome"]
 
 O alphaTex é lido pelo alphaTab (web/index.html) e mostra partitura e tab juntas.
-Quantiza em semicolcheias (16ths), compasso 4/4.
+Quantiza em semicolcheias (16ths) ou colcheias (--grid 8); compasso 4/4 ou o de --ts.
+Com --audio, os tempos vêm do próprio áudio (acompanha variações de andamento).
 """
 import argparse
 import itertools
@@ -19,8 +20,8 @@ TUNINGS = {
     "guitar": {"midi": [64, 59, 55, 50, 45, 40], "tex": "E4 B3 G3 D3 A2 E2", "program": 25, "max_fret": 22},
     "bass": {"midi": [43, 38, 33, 28], "tex": "G2 D2 A1 E1", "program": 33, "max_fret": 20},
 }
-SLOTS_PER_BAR = 16
-DUR_BY_SLOTS = {16: 1, 8: 2, 4: 4, 2: 8, 1: 16}  # nº de slots -> valor alphaTex
+# nº de semicolcheias -> duração alphaTex ({d} = pontuada)
+DUR_BY_SLOTS = {16: "1", 12: "2{d}", 8: "2", 6: "4{d}", 4: "4", 3: "8{d}", 2: "8", 1: "16"}
 
 
 def candidates(pitch, tuning):
@@ -48,7 +49,7 @@ def choose_positions(pitches, tuning, prev_pos):
         fretted = [c[1] for c in combo if c[1] > 0]
         span = (max(fretted) - min(fretted)) if fretted else 0
         mean = float(np.mean(fretted)) if fretted else prev_pos
-        cost = span * 1.0 + abs(mean - prev_pos) * 0.5 + mean * 0.05
+        cost = span * 1.0 + abs(mean - prev_pos) * 0.3 + mean * 0.4   # prefere as primeiras casas
         if span > 5:
             cost += 10
         if cost < best_cost:
@@ -58,29 +59,55 @@ def choose_positions(pitches, tuning, prev_pos):
     return {keep[i]: best[i] for i in range(len(keep))}
 
 
-def floor_pow2_slots(n):
-    for s in (16, 8, 4, 2, 1):
-        if n >= s:
-            return s
-    return 1
+def fit_slots(n):
+    """Maior duração escrevível que cabe em n semicolcheias."""
+    return next(s for s in sorted(DUR_BY_SLOTS, reverse=True) if s <= max(n, 1))
 
 
 def rests(n):
     out = []
     while n > 0:
-        s = floor_pow2_slots(n)
+        s = fit_slots(n)
         out.append(f"r.{DUR_BY_SLOTS[s]}")
         n -= s
     return out
 
 
-def convert(midi_path, instrument="guitar", bpm=None, title="Transcrição"):
+def remove_ghosts(notes, min_velocity=40):
+    """Tira notas muito fracas e harmônicos (8ª, 12ª ou 15ª acima de uma nota bem mais forte)."""
+    out = []
+    for n in notes:
+        if n.velocity < min_velocity:
+            continue
+        ghost = any(n.pitch - m.pitch in (12, 19, 24, 28) and abs(n.start - m.start) < 0.06
+                    and n.velocity < 0.7 * m.velocity for m in notes)
+        if not ghost:
+            out.append(n)
+    return out
+
+
+def beat_grid(audio_path, bpm):
+    """Instantes (s) de cada tempo, medidos no áudio, perto do andamento dado."""
+    import librosa
+
+    y, sr = librosa.load(audio_path, sr=22050)
+    _, beats = librosa.beat.beat_track(y=y, sr=sr, bpm=bpm, units="time", tightness=200, trim=False)
+    return np.asarray(beats, dtype=float)
+
+
+def convert(midi_path, instrument="guitar", bpm=None, title="Transcrição", ts="4/4", grid=16,
+            audio=None, clean=False):
     tuning = TUNINGS[instrument]
+    num, den = (int(x) for x in ts.split("/"))
+    per_bar = num * 16 // den  # semicolcheias por compasso
+    unit = 16 // grid          # menor figura usada, em semicolcheias
     pm = pretty_midi.PrettyMIDI(midi_path)
     notes = [n for inst in pm.instruments if not inst.is_drum for n in inst.notes]
     lo = min(tuning["midi"])
     hi = max(tuning["midi"]) + tuning["max_fret"]
     notes = [n for n in notes if lo <= n.pitch <= hi]
+    if clean:
+        notes = remove_ghosts(notes)
     if not notes:
         raise SystemExit("Nenhuma nota na faixa do instrumento.")
 
@@ -94,20 +121,37 @@ def convert(midi_path, instrument="guitar", bpm=None, title="Transcrição"):
         while bpm > 180:
             bpm /= 2
     bpm = round(bpm)
-    step = 60.0 / bpm / 4.0
+    per_beat = 16 // den  # semicolcheias por tempo
+    step = 60.0 / bpm / per_beat
+    if audio:
+        beats = beat_grid(audio, bpm)
+        if len(beats) < 2:
+            raise SystemExit("Não achei os tempos no áudio.")
+        first = min(n.start for n in notes)
+        k0 = int(np.argmin(np.abs(beats - first)))  # a primeira nota abre o 1º compasso
+        gap = float(np.median(np.diff(beats)))
+        xs = np.concatenate(([beats[0] - 100 * gap], beats, [beats[-1] + 100 * gap]))
+        ys = np.concatenate(([-100], np.arange(len(beats)), [len(beats) + 99])) - k0
+
+        def slot(t):
+            return max(0, int(round(float(np.interp(t, xs, ys)) * per_beat / unit)) * unit)
+        bpm = round(60.0 / gap)
+    else:
+        def slot(t):
+            return int(round(t / step / unit)) * unit
 
     # onset -> {pitch: (duração em slots, velocidade)}
     groups = {}
     for n in notes:
-        s = int(round(n.start / step))
-        e = max(s + 1, int(round(n.end / step)))
+        s = slot(n.start)
+        e = max(s + unit, slot(n.end))
         g = groups.setdefault(s, {})
         if n.pitch not in g or g[n.pitch][1] < n.velocity:
             g[n.pitch] = (e - s, n.velocity)
 
     onsets = sorted(groups)
     last_slot = max(s + max(d for d, _ in groups[s].values()) for s in onsets)
-    n_bars = (last_slot + SLOTS_PER_BAR - 1) // SLOTS_PER_BAR
+    n_bars = (last_slot + per_bar - 1) // per_bar
     bars = [[] for _ in range(n_bars)]
     prev_pos = 3.0
     max_notes = len(tuning["midi"])
@@ -116,9 +160,9 @@ def convert(midi_path, instrument="guitar", bpm=None, title="Transcrição"):
     for idx, s in enumerate(onsets):
         # rests até o início deste grupo
         while cursor < s:
-            bar_end = (cursor // SLOTS_PER_BAR + 1) * SLOTS_PER_BAR
+            bar_end = (cursor // per_bar + 1) * per_bar
             n = min(s, bar_end) - cursor
-            bars[cursor // SLOTS_PER_BAR].extend(rests(n))
+            bars[cursor // per_bar].extend(rests(n))
             cursor += n
         g = groups[s]
         pitches = sorted(g, key=lambda p: -g[p][1])[:max_notes]  # as mais fortes
@@ -130,14 +174,14 @@ def convert(midi_path, instrument="guitar", bpm=None, title="Transcrição"):
         fretted = [f for _, (_, f) in placed if f > 0]
         if fretted:
             prev_pos = float(np.mean(fretted))
-        nxt = onsets[idx + 1] if idx + 1 < len(onsets) else s + 16
-        bar = s // SLOTS_PER_BAR
-        bar_end = (bar + 1) * SLOTS_PER_BAR
+        nxt = onsets[idx + 1] if idx + 1 < len(onsets) else s + per_bar
+        bar = s // per_bar
+        bar_end = (bar + 1) * per_bar
         room = min(nxt, bar_end) - s
         sustain = max(g[p][0] for p, _ in placed)
         if sustain * 2 >= room:  # nota quase preenche o espaço: não cria pausa residual
             sustain = room
-        sound = floor_pow2_slots(min(room, sustain))
+        sound = fit_slots(min(room, sustain))
         dur = DUR_BY_SLOTS[sound]
         if len(placed) == 1:
             _, (string, fret) = placed[0]
@@ -154,11 +198,11 @@ def convert(midi_path, instrument="guitar", bpm=None, title="Transcrição"):
             cursor = gap_end
 
     # completa o último compasso
-    end = n_bars * SLOTS_PER_BAR
+    end = n_bars * per_bar
     while cursor < end:
-        bar_end = (cursor // SLOTS_PER_BAR + 1) * SLOTS_PER_BAR
+        bar_end = (cursor // per_bar + 1) * per_bar
         n = bar_end - cursor
-        bars[cursor // SLOTS_PER_BAR].extend(rests(n))
+        bars[cursor // per_bar].extend(rests(n))
         cursor += n
 
     header = [
@@ -166,7 +210,7 @@ def convert(midi_path, instrument="guitar", bpm=None, title="Transcrição"):
         '\\subtitle "Transcrição automática"',
         f"\\tempo {bpm}",
         f"\\tuning {tuning['tex']}",
-        "\\ts 4 4",
+        f"\\ts {num} {den}",
         "\\staff{score tabs}",
         f"\\instrument {tuning['program']}",
         ".",
@@ -174,9 +218,9 @@ def convert(midi_path, instrument="guitar", bpm=None, title="Transcrição"):
     body = []
     for b in bars:
         if not b:
-            b = ["r.1"]
+            b = rests(per_bar)
         elif all(t.startswith("r.") for t in b) and len(b) > 1:
-            b = ["r.1"]
+            b = rests(per_bar)
         body.append(" ".join(b))
     # 4 compassos por linha para ficar legível
     lines = [" | ".join(body[i:i + 4]) for i in range(0, len(body), 4)]
@@ -190,8 +234,12 @@ def main():
     ap.add_argument("--instrument", choices=TUNINGS, default="guitar")
     ap.add_argument("--bpm", type=float)
     ap.add_argument("--title", default="Transcrição")
+    ap.add_argument("--ts", default="4/4", help="compasso, ex.: 3/4")
+    ap.add_argument("--grid", type=int, choices=[8, 16], default=16, help="menor figura")
+    ap.add_argument("--audio", help="áudio original, para alinhar pelos tempos reais")
+    ap.add_argument("--clean", action="store_true", help="remover harmônicos e notas muito fracas")
     a = ap.parse_args()
-    text, bpm, n = convert(a.midi, a.instrument, a.bpm, a.title)
+    text, bpm, n = convert(a.midi, a.instrument, a.bpm, a.title, a.ts, a.grid, a.audio, a.clean)
     with open(a.out, "w", encoding="utf-8") as f:
         f.write(text)
     print(f"alphaTex salvo em {a.out} ({n} compassos, {bpm} bpm)", file=sys.stderr)
