@@ -47,6 +47,10 @@
   /* ---------- botões ---------- */
   .tv-slot { min-width:42px; height:44px; padding:0 8px; border-radius:var(--r-sm); border:1px solid var(--line); background:rgba(255,255,255,.04); color:var(--ink); font:inherit; font-size:20px; cursor:pointer; position:relative }
   .tv-slot small { position:absolute; top:1px; left:4px; font-size:9px; color:var(--mute) }
+  #tv-chord-box { display:flex; align-items:center; gap:14px }
+  #tv-chord-box[hidden] { display:none }
+  #tv-chord { font-size:34px; font-weight:700; line-height:1.1; color:var(--gold) }
+  #tv-diag svg { display:block; color:var(--ink) }
   .tv-slot.on { border-color:var(--gold); box-shadow:0 0 0 2px var(--gold) inset; color:var(--gold) }
   .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; height:40px; padding:0 15px; border-radius:var(--r-md); cursor:pointer;
          border:1px solid var(--line); background:rgba(255,255,255,.04); color:var(--ink); font:600 14px var(--f-ui); white-space:nowrap;
@@ -463,6 +467,23 @@
       <div class="body">
         <select id="tv-pat" aria-label="Padrão de batida" style="width:100%;background:var(--bg-deep);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-sm);padding:6px 8px;font:inherit;font-size:13px"></select>
         <div id="tv-slots" role="group" aria-label="Slots da batida" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+        <div id="tv-chord-box" hidden aria-live="polite"><div id="tv-diag"></div>
+          <div><div id="tv-chord"></div><div class="hint" id="tv-chord-pt"></div><div class="hint" id="tv-next"></div></div></div>
+        <div class="row" style="flex-wrap:wrap">
+          <select id="tv-prog" aria-label="Sequência de acordes" style="flex:1;min-width:150px;background:var(--bg-deep);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-sm);padding:6px 8px;font:inherit;font-size:13px">
+            <option value="">Sem acordes</option>
+            <option value="C G Am F" selected>C G Am F</option>
+            <option value="G D Em C">G D Em C</option>
+            <option value="A E F#m D">A E F#m D</option>
+            <option value="E A B7 E">E A B7 E</option>
+            <option value="Am Dm E7 Am">Am Dm E7 Am</option>
+            <option value="D G A7 D">D G A7 D</option>
+            <option value="custom">Meus acordes…</option>
+          </select>
+          <label class="field">trocar a cada <select id="tv-per" aria-label="Compassos por acorde" style="background:var(--bg-deep);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-sm);padding:4px;font:inherit"><option value="1">1</option><option value="2">2</option><option value="4">4</option></select> comp.</label>
+        </div>
+        <input type="text" id="tv-prog-custom" hidden placeholder="ex.: C Am Dm G7" aria-label="Meus acordes, separados por espaço" style="width:100%;background:var(--bg-deep);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-sm);padding:6px 8px;font:inherit;font-size:13px">
+        <p class="hint" id="tv-prog-msg" style="margin:0" hidden></p>
         <div class="row" style="flex-wrap:wrap">
           <button class="btn sm" id="tv-add" aria-label="Mais um slot">+ slot</button>
           <button class="btn sm" id="tv-rem" aria-label="Menos um slot">− slot</button>
@@ -1551,7 +1572,48 @@ if (song) {
   const NEXT = { D: 'U', U: 'M', M: '.', '.': 'D' }, ARROW = { D: '↓', U: '↑', M: '×', '.': '·' };
   let custom = {}; try { custom = JSON.parse(localStorage.getItem('tvCustom') || '{}') || {}; } catch (e) {}
   const st = { name: 'Balada Sertaneja', slots: BUILT['Balada Sertaneja'].slice(), bpm: 114, vol: 100, playing: false, bars: 0, pos: -1 };
-  let actx = null, nextT = 0, idx = 0, timer = null, ui = [];
+  let actx = null, nextT = 0, idx = 0, timer = null, gen = 0, chordBar = 0, played = 0;
+  // Acordes: casas e dedos da 6ª corda (Mi grave) à 1ª; -1 = não tocar.
+  const CH = {
+    'C': ['x32010', '032010', 'Dó'], 'C7': ['x32310', '032410', 'Dó com sétima'],
+    'D': ['xx0232', '000132', 'Ré'], 'Dm': ['xx0231', '000231', 'Ré menor'], 'D7': ['xx0212', '000213', 'Ré com sétima'],
+    'E': ['022100', '023100', 'Mi'], 'Em': ['022000', '023000', 'Mi menor'], 'E7': ['020100', '020100', 'Mi com sétima'],
+    'F': ['133211', '134211', 'Fá (pestana)'], 'Fm': ['133111', '134111', 'Fá menor (pestana)'], 'F#m': ['244222', '134111', 'Fá sustenido menor (pestana)'],
+    'G': ['320003', '210003', 'Sol'], 'Gm': ['355333', '134111', 'Sol menor (pestana)'], 'G7': ['320001', '320001', 'Sol com sétima'],
+    'A': ['x02220', '001230', 'Lá'], 'Am': ['x02210', '002310', 'Lá menor'], 'A7': ['x02020', '002030', 'Lá com sétima'],
+    'Bb': ['x13331', '012341', 'Si bemol (pestana)'], 'Bm': ['x24432', '013421', 'Si menor (pestana)'], 'B7': ['x21202', '021304', 'Si com sétima'] };
+  function progression() {
+    const v = $$('tv-prog').value, raw = (v === 'custom' ? $$('tv-prog-custom').value : v).split(/[\s,|-]+/).filter(Boolean);
+    const fix = c => c[0].toUpperCase() + c.slice(1);
+    const bad = raw.filter(c => !Object.hasOwn(CH, fix(c)));
+    $$('tv-prog-msg').hidden = !bad.length;
+    $$('tv-prog-msg').textContent = bad.length ? 'Não conheço: ' + bad.join(', ') + '. Use ' + Object.keys(CH).join(' ') + '.' : '';
+    return raw.map(fix).filter(c => Object.hasOwn(CH, c));
+  }
+  function diagram(name) {
+    const [frets, fingers] = CH[name], f = [...frets].map(c => c === 'x' ? -1 : +c);
+    const base = Math.max(...f) > 4 ? Math.min(...f.filter(n => n > 0)) : 1;
+    const X = i => 16 + i * 14, Y = n => 20 + n * 18;
+    let g = '';
+    for (let i = 0; i < 6; i++) g += `<line x1="${X(i)}" y1="${Y(0)}" x2="${X(i)}" y2="${Y(4)}" stroke="currentColor" stroke-opacity=".45"/>`;
+    for (let n = 0; n <= 4; n++) g += `<line x1="${X(0)}" y1="${Y(n)}" x2="${X(5)}" y2="${Y(n)}" stroke="currentColor" stroke-opacity=".45" stroke-width="${n === 0 && base === 1 ? 4 : 1}"/>`;
+    f.forEach((n, i) => {
+      if (n <= 0) g += `<text x="${X(i)}" y="13" text-anchor="middle" font-size="11" fill="currentColor">${n < 0 ? '×' : '○'}</text>`;
+      else { const y = Y(n - base) + 9; g += `<circle cx="${X(i)}" cy="${y}" r="6.5" style="fill:var(--gold)"/><text x="${X(i)}" y="${y + 3.5}" text-anchor="middle" font-size="10" style="fill:var(--gold-ink)">${fingers[i]}</text>`; }
+    });
+    if (base > 1) g += `<text x="96" y="${Y(0) + 13}" font-size="10" fill="currentColor">${base}ª</text>`;
+    const desc = f.map((n, i) => (6 - i) + 'ª corda ' + (n < 0 ? 'não tocar' : n === 0 ? 'solta' : 'casa ' + n + ' dedo ' + fingers[i])).join(', ');
+    return `<svg width="112" height="96" viewBox="0 0 112 96" role="img" aria-label="${name}: ${desc}">${g}</svg>`;
+  }
+  let shown = '';
+  function drawChord() {
+    const list = progression(), box = $$('tv-chord-box');
+    box.hidden = !list.length;
+    if (!list.length) return;
+    const k = Math.floor(chordBar / +$$('tv-per').value), now = list[k % list.length], next = list[(k + 1) % list.length];
+    if (shown !== now) { $$('tv-diag').innerHTML = diagram(now); $$('tv-chord').textContent = now; $$('tv-chord-pt').textContent = CH[now][2]; shown = now; }
+    $$('tv-next').textContent = 'Depois: ' + next;
+  }
   const $$ = id => document.getElementById(id);
   const all = () => ({ ...BUILT, ...custom });
   function fillSelect() {
@@ -1568,6 +1630,7 @@ if (song) {
       b.onclick = () => { st.slots[i] = NEXT[k]; st.name = ''; fillSelect(); draw(); }; box.appendChild(b); });
     $$('tv-bpm').value = st.bpm; $$('tv-bpm-v').textContent = st.bpm + ' BPM'; $$('tv-vol-v').textContent = st.vol + '%';
     $$('tv-bars').textContent = 'Compassos tocados: ' + st.bars; $$('tv-play-t').textContent = st.playing ? 'Pausar' : 'Iniciar';
+    drawChord();
     $$('tv-sub').textContent = (st.name || 'Padrão editado') + ' · ' + st.bpm + ' BPM · ' + st.slots.map(k => ARROW[k]).join(' ');
   }
   function click(k, t) {
@@ -1582,12 +1645,14 @@ if (song) {
     while (nextT < actx.currentTime + .12) {
       const i = idx, k = st.slots[i], t = nextT;
       click(k, t);
-      setTimeout(() => { if (!st.playing) return; st.pos = i; if (i === 0) { st.bars++; if ($$('tv-acc').checked && st.bars % 8 === 0 && st.bpm < +$$('tv-tgt').value) st.bpm = Math.min(+$$('tv-tgt').value, st.bpm + 4); } draw(); }, Math.max(0, (t - actx.currentTime) * 1000));
+      const g = gen;
+      setTimeout(() => { if (!st.playing || g !== gen) return; st.pos = i; if (i === 0) { chordBar = played++; st.bars++; if ($$('tv-acc').checked && st.bars % 8 === 0 && st.bpm < +$$('tv-tgt').value) st.bpm = Math.min(+$$('tv-tgt').value, st.bpm + 4); } draw(); }, Math.max(0, (t - actx.currentTime) * 1000));
       idx = (idx + 1) % st.slots.length; nextT += 30 / st.bpm;
     }
   }
   function play(on) {
-    st.playing = on;
+    st.playing = on; gen++;
+    if (on) chordBar = played = 0;
     if (on) { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); idx = 0; nextT = actx.currentTime + .05; tick(); timer = setInterval(tick, 25); }
     else { clearInterval(timer); st.pos = -1; }
     draw();
@@ -1602,6 +1667,9 @@ if (song) {
   document.querySelectorAll('[data-tv-bpm]').forEach(b => b.onclick = () => { st.bpm = +b.dataset.tvBpm; draw(); });
   $$('tv-bpm').oninput = e => { st.bpm = +e.target.value; draw(); };
   $$('tv-vol').oninput = e => { st.vol = +e.target.value; draw(); };
+  const restartChords = () => { chordBar = played = 0; draw(); };
+  $$('tv-prog').onchange = () => { $$('tv-prog-custom').hidden = $$('tv-prog').value !== 'custom'; restartChords(); };
+  $$('tv-prog-custom').oninput = $$('tv-per').onchange = restartChords;
   $$('tv-zero').onclick = () => { st.bars = 0; draw(); };
   $$('tv-card').addEventListener('keydown', e => {
     if (e.target.matches('input[type=number],input[type=text]')) return;

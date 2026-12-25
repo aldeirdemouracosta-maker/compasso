@@ -23,6 +23,17 @@ const { chromium } = require('playwright');
       if (await h.isVisible().catch(() => false)) await h.click({ timeout: 1500 }).catch(() => {});
     }
   }
+  // Treino de violão: acordes trocam junto com o compasso.
+  await p.evaluate(() => { document.getElementById('tv-card').open = true; });
+  const chord = () => p.textContent('#tv-chord');
+  if (await chord() !== 'C') errs.push('TREINO primeiro acorde deveria ser C');
+  await p.$eval('#tv-bpm', r => { r.value = 240; r.dispatchEvent(new Event('input')); });
+  await p.click('#tv-play');
+  await p.waitForFunction(() => document.getElementById('tv-chord').textContent === 'G', null, { timeout: 8000 }).catch(() => errs.push('TREINO o acorde não trocou'));
+  await p.click('#tv-play');
+  await p.selectOption('#tv-prog', 'custom');
+  await p.fill('#tv-prog-custom', 'Bm xyz');
+  if (await chord() !== 'Bm' || !(await p.textContent('#tv-prog-msg')).includes('xyz')) errs.push('TREINO acordes digitados');
   console.log('instrumentos testados:', insts.length, '| erros:', errs.length ? errs : 'nenhum');
   await b.close();
   if (errs.length) process.exit(1);
