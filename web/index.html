@@ -577,7 +577,7 @@ $('t-score').onclick = () => show('score');
 // ---------- alphaTab ----------
 const api = new alphaTab.AlphaTabApi($('score'), {
   core: { fontDirectory: 'alphatab/font/', tex: false, includeNoteBounds: true },
-  display: { layoutMode: alphaTab.LayoutMode.Page, scale: 1.0 },
+  display: { layoutMode: alphaTab.LayoutMode.Page, scale: 1.0, resources: { secondaryGlyphColor: '#000000' } },   // 2ª voz (baixo) em preto
   player: {
     enablePlayer: true,
     soundFont: 'alphatab/soundfont/sonivox.sf2',
@@ -924,14 +924,19 @@ const isVln = () => ['violin', 'viola', 'cello'].includes(instKind());
 const isKeys = () => ['harp', 'piano', 'organ'].includes(instKind());
 const isBass = () => instKind() === 'bass';
 const trackProg = () => { const pi = api.score && api.score.tracks[0].playbackInfo; return pi ? pi.program : -1; };
+// tempos de todas as vozes do compasso, na ordem em que soam
+const allBeats = bar => bar.voices.flatMap(v => v.isEmpty ? [] : v.beats).sort((a, b) => a.playbackStart - b.playbackStart);
 // Escolhe a posição da mão esquerda em cada tempo minimizando o custo total (Viterbi):
 // notas fora da janela de dedos custam muito, trocar de posição custa mais quanto maior o salto,
 // e trocar no meio de uma ligadura custa ainda mais. Tempos só com cordas soltas não prendem a posição.
 function planPositions(st, violin, cello) {   // violoncelo: de +12 em diante é posição do polegar e não prende a posição dos dedos
   const seq = [];
-  st.bars.forEach(bar => { const v = bar.voices[0]; if (!v) return;
-    v.beats.forEach(b => { const fr = b.notes.filter(n => n.fret > 0 && !n.isDead && !(cello && n.fret >= 12)).map(n => n.fret);
-      if (fr.length) seq.push({ id: b.id, fr, slurIn: violin && (b.isLegatoDestination || b.notes.some(n => n.isSlurDestination)) }); }); });
+  st.bars.forEach(bar => { let last = null;
+    allBeats(bar).forEach(b => { const fr = b.notes.filter(n => n.fret > 0 && !n.isDead && !(cello && n.fret >= 12)).map(n => n.fret);
+      if (!fr.length) return;
+      const slurIn = violin && (b.isLegatoDestination || b.notes.some(n => n.isSlurDestination));
+      if (last && last.start === b.playbackStart) { last.ids.push(b.id); last.fr.push(...fr); last.slurIn = last.slurIn || slurIn; }
+      else seq.push(last = { ids: [b.id], start: b.playbackStart, fr, slurIn }); }); });
   const plan = new Map(); if (!seq.length) return plan;
   const maxF = Math.max(...seq.flatMap(x => x.fr)), lo0 = violin ? 0 : 1, hi0 = Math.max(lo0, maxF), W = violin ? 7 : 4;
   const cand = []; for (let X = lo0; X <= hi0; X++) cand.push(X);
@@ -949,7 +954,7 @@ function planPositions(st, violin, cello) {   // violoncelo: de +12 em diante é
     cost = nc; back.push(bk);
   }
   let k = cost.indexOf(Math.min(...cost));
-  for (let i = seq.length - 1; i >= 0; i--) { plan.set(seq[i].id, cand[k]); if (i > 0) k = back[i - 1][k]; }
+  for (let i = seq.length - 1; i >= 0; i--) { seq[i].ids.forEach(id => plan.set(id, cand[k])); if (i > 0) k = back[i - 1][k]; }
   return plan;
 }
 // ---- Harpa: sem tablatura; os dedos vêm das notas da partitura. 1 = polegar (fica em cima), 2 = indicador, 3 = médio, 4 = anular; o mindinho não é usado.
@@ -1123,9 +1128,9 @@ function computeFingering() {
   const bowed = violin || (dbass && pat && ['d', 'u'].includes(pat[0]));
   $('g-124-row').hidden = !(kind === 'bass' || kind === 'cello'); $('g-rest-row').hidden = !bowed; $('g-clef-row').hidden = !(kind === 'viola' || kind === 'cello' || dbass); $('g-clef-cello').hidden = kind !== 'cello'; $('g-inst-now').textContent = { bass: '→ baixo', uke: '→ ukulele', cavaco: '→ cavaquinho', bandolim: '→ bandolim', violin: '→ violino', viola: '→ viola', cello: '→ violoncelo', dbass: '→ contrabaixo', guitar: '→ violão' }[kind];
   const plan = $('g-smart').checked ? planPositions(st, violin, kind === 'cello' || dbass) : null;   // posição da mão esquerda por busca de menor custo
-  st.bars.forEach(bar => { const v = bar.voices[0]; if (!v) return;
+  st.bars.forEach(bar => {
     if (pat && ($('g-pat-bar').checked)) patIdx = 0;
-    v.beats.forEach(b => {
+    allBeats(bar).forEach(b => {
       const ordered = b.notes.slice().sort((x, y) => x.string - y.string);   // grave -> agudo
       if (!ordered.length) { afterRest = true; return; }
       const slOrig = b.isLegatoOrigin || b.notes.some(n => n.isSlurOrigin), slDest = b.isLegatoDestination || b.notes.some(n => n.isSlurDestination);
@@ -1390,15 +1395,14 @@ function expectedOnsets() {                      // ms (tempo da música, sem ve
   const out = [], bpm = api.score.tempo || 120, msPerTick = 60000 / (bpm * 960);
   const r = api.playbackRange;
   api.score.tracks[0].staves[0].bars.forEach(bar => {
-    const v = bar.voices[0]; if (!v) return;
-    v.beats.forEach(b => {
-      if (b.isRest) return;
+    bar.voices.forEach(v => v.beats.forEach(b => {
+      if (b.isRest || !b.notes.length) return;
       const t = b.absolutePlaybackStart;          // absoluto na música (ticks)
       if (r && (t < r.startTick || t >= r.endTick)) return;
       out.push(t * msPerTick);
-    });
+    }));
   });
-  return out;
+  return [...new Set(out)].sort((a, b) => a - b);
 }
 function evWindow() {                            // intervalo de tempo da música coberto pela avaliação
   const bpm = api.score.tempo || 120, mpt = 60000 / (bpm * 960), r = api.playbackRange;

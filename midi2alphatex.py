@@ -95,8 +95,64 @@ def beat_grid(audio_path, bpm):
     return np.asarray(beats, dtype=float)
 
 
+def split_voices(events, per_bar):
+    """Separa o baixo (1ª voz grave) do resto. É baixo a nota mais grave de um ataque quando é grave
+    (até Mi3), ou abre o compasso (até Sol3), e não é só a repetição do baixo que já soa no compasso."""
+    melody, bass, last = [], [], {}
+    for s, placed, sustain in events:
+        low = min(placed, key=lambda n: n[0])
+        bar, start = s // per_bar, s % per_bar == 0
+        if (low[0] <= 52 or (start and low[0] <= 55)) and (start or last.get(bar) != low[0]):
+            last[bar] = low[0]
+            bass.append((s, [low], sustain))
+            placed = [n for n in placed if n is not low]
+        if placed:
+            melody.append((s, placed, sustain))
+    return melody, bass
+
+
+def render(events, n_bars, per_bar, hold=False):
+    """Uma voz em alphaTex, um texto por compasso. Com hold, cada nota dura até a próxima (baixo)."""
+    bars = [[] for _ in range(n_bars)]
+    cursor = 0  # slot atual (global)
+
+    def fill(until):
+        nonlocal cursor
+        while cursor < until:
+            bar_end = (cursor // per_bar + 1) * per_bar
+            n = min(until, bar_end) - cursor
+            bars[cursor // per_bar].extend(rests(n))
+            cursor += n
+
+    for idx, (s, placed, sustain) in enumerate(events):
+        fill(s)
+        nxt = events[idx + 1][0] if idx + 1 < len(events) else s + per_bar
+        bar = s // per_bar
+        room = min(nxt, (bar + 1) * per_bar) - s
+        if hold or sustain * 2 >= room:  # nota quase preenche o espaço: não cria pausa residual
+            sustain = room
+        sound = fit_slots(min(room, sustain))
+        dur = DUR_BY_SLOTS[sound]
+        if len(placed) == 1:
+            _, (string, fret) = placed[0]
+            bars[bar].append(f"{fret}.{string}.{dur}")
+        else:
+            inner = " ".join(f"{fret}.{string}" for _, (string, fret) in placed)
+            bars[bar].append(f"({inner}).{dur}")
+        cursor = s + sound
+        fill(min(nxt, (bar + 1) * per_bar))  # pausas até o próximo ataque
+
+    fill(n_bars * per_bar)
+    out = []
+    for b in bars:
+        if not b or (all(t.startswith("r.") for t in b) and len(b) > 1):
+            b = rests(per_bar)
+        out.append(" ".join(b))
+    return out
+
+
 def convert(midi_path, instrument="guitar", bpm=None, title="Transcrição", ts="4/4", grid=16,
-            audio=None, clean=False):
+            audio=None, clean=False, voices=False):
     tuning = TUNINGS[instrument]
     num, den = (int(x) for x in ts.split("/"))
     per_bar = num * 16 // den  # semicolcheias por compasso
@@ -156,14 +212,9 @@ def convert(midi_path, instrument="guitar", bpm=None, title="Transcrição", ts=
     prev_pos = 3.0
     max_notes = len(tuning["midi"])
 
-    cursor = 0  # slot atual (global)
-    for idx, s in enumerate(onsets):
-        # rests até o início deste grupo
-        while cursor < s:
-            bar_end = (cursor // per_bar + 1) * per_bar
-            n = min(s, bar_end) - cursor
-            bars[cursor // per_bar].extend(rests(n))
-            cursor += n
+    # posição (corda, casa) de cada grupo de notas simultâneas
+    events = []  # (slot, [(altura, (corda, casa))], sustentação)
+    for s in onsets:
         g = groups[s]
         pitches = sorted(g, key=lambda p: -g[p][1])[:max_notes]  # as mais fortes
         pitches = sorted(pitches)
@@ -174,36 +225,15 @@ def convert(midi_path, instrument="guitar", bpm=None, title="Transcrição", ts=
         fretted = [f for _, (_, f) in placed if f > 0]
         if fretted:
             prev_pos = float(np.mean(fretted))
-        nxt = onsets[idx + 1] if idx + 1 < len(onsets) else s + per_bar
-        bar = s // per_bar
-        bar_end = (bar + 1) * per_bar
-        room = min(nxt, bar_end) - s
-        sustain = max(g[p][0] for p, _ in placed)
-        if sustain * 2 >= room:  # nota quase preenche o espaço: não cria pausa residual
-            sustain = room
-        sound = fit_slots(min(room, sustain))
-        dur = DUR_BY_SLOTS[sound]
-        if len(placed) == 1:
-            _, (string, fret) = placed[0]
-            token = f"{fret}.{string}.{dur}"
-        else:
-            inner = " ".join(f"{fret}.{string}" for _, (string, fret) in placed)
-            token = f"({inner}).{dur}"
-        bars[bar].append(token)
-        cursor = s + sound
-        # preenche o restante até o próximo ataque com pausas
-        gap_end = min(nxt, bar_end)
-        if cursor < gap_end:
-            bars[bar].extend(rests(gap_end - cursor))
-            cursor = gap_end
+        events.append((s, placed, max(g[p][0] for p, _ in placed)))
 
-    # completa o último compasso
-    end = n_bars * per_bar
-    while cursor < end:
-        bar_end = (cursor // per_bar + 1) * per_bar
-        n = bar_end - cursor
-        bars[cursor // per_bar].extend(rests(n))
-        cursor += n
+    if voices:
+        melody, bass = split_voices(events, per_bar)
+        parts = [render(melody, n_bars, per_bar), render(bass, n_bars, per_bar, hold=True)]
+        if not bass:
+            parts = parts[:1]
+    else:
+        parts = [render(events, n_bars, per_bar)]
 
     header = [
         f'\\title "{title}"',
@@ -215,16 +245,13 @@ def convert(midi_path, instrument="guitar", bpm=None, title="Transcrição", ts=
         f"\\instrument {tuning['program']}",
         ".",
     ]
-    body = []
-    for b in bars:
-        if not b:
-            b = rests(per_bar)
-        elif all(t.startswith("r.") for t in b) and len(b) > 1:
-            b = rests(per_bar)
-        body.append(" ".join(b))
-    # 4 compassos por linha para ficar legível
-    lines = [" | ".join(body[i:i + 4]) for i in range(0, len(body), 4)]
-    return "\n".join(header) + "\n" + " |\n".join(lines) + "\n", bpm, n_bars
+    texts = []
+    for body in parts:
+        # 4 compassos por linha para ficar legível
+        texts.append(" |\n".join(" | ".join(body[i:i + 4]) for i in range(0, len(body), 4)))
+    if len(texts) > 1:
+        texts = ["\\voice\n" + t for t in texts]
+    return "\n".join(header) + "\n" + "\n".join(texts) + "\n", bpm, n_bars
 
 
 def main():
@@ -238,8 +265,9 @@ def main():
     ap.add_argument("--grid", type=int, choices=[8, 16], default=16, help="menor figura")
     ap.add_argument("--audio", help="áudio original, para alinhar pelos tempos reais")
     ap.add_argument("--clean", action="store_true", help="remover harmônicos e notas muito fracas")
+    ap.add_argument("--voices", action="store_true", help="baixo e melodia em duas vozes")
     a = ap.parse_args()
-    text, bpm, n = convert(a.midi, a.instrument, a.bpm, a.title, a.ts, a.grid, a.audio, a.clean)
+    text, bpm, n = convert(a.midi, a.instrument, a.bpm, a.title, a.ts, a.grid, a.audio, a.clean, a.voices)
     with open(a.out, "w", encoding="utf-8") as f:
         f.write(text)
     print(f"alphaTex salvo em {a.out} ({n} compassos, {bpm} bpm)", file=sys.stderr)
