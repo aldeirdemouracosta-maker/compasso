@@ -37,6 +37,10 @@ def main():
     ap.add_argument("--instrument", default=None, choices=["guitar", "bass"],
                     help="afinação da tab (padrão: bass se --stem bass, senão guitar)")
     ap.add_argument("--bpm", type=float, help="força o andamento (recomendado)")
+    ap.add_argument("--ts", default="4/4", help="compasso (valsa: 3/4)")
+    ap.add_argument("--grid", type=int, choices=[8, 16], default=16, help="menor figura")
+    ap.add_argument("--clean", action="store_true", help="remover harmônicos e notas fracas")
+    ap.add_argument("--follow-beat", action="store_true", help="alinhar pelos tempos do áudio (precisa de --bpm)")
     ap.add_argument("--no-separation", action="store_true", help="não separar stems")
     ap.add_argument("--name", help="nome da pasta de saída")
     a = ap.parse_args()
@@ -75,6 +79,11 @@ def main():
            "--instrument", instrument, "--title", name]
     if a.bpm:
         cmd += ["--bpm", a.bpm]
+    cmd += ["--ts", a.ts, "--grid", a.grid]
+    if a.clean:
+        cmd.append("--clean")
+    if a.follow_beat:
+        cmd += ["--audio", audio]
     run(cmd)
     print(f"\nPronto: {out}/tab.alphatex\nAbra: python serve.py  ->  http://localhost:8000/?song={name}")
 

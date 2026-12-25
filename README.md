@@ -12,6 +12,7 @@ Fluxo: `yt-dlp` → `Demucs` (separa guitarra/baixo/piano) → `Basic Pitch` (á
     python pipeline.py "https://www.youtube.com/watch?v=XXXXXXXXXXX" --stem guitar --bpm 100
     python pipeline.py musica.mp3 --stem bass --instrument bass
     python pipeline.py musica.wav --no-separation        # pula o Demucs (mais rápido, menos preciso)
+    python pipeline.py valsa.m4a --no-separation --ts 3/4 --grid 8 --bpm 186 --follow-beat --clean   # violão solo
     python serve.py                                      # depois abra http://localhost:8000/web/?song=<nome>
 
 Na página: aba **Vídeo/Áudio** (cole um link do YouTube ou use o áudio local) e aba
