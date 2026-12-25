@@ -498,6 +498,7 @@
         </div>
         <div><div class="labelrow"><span>Andamento</span><span class="field" id="tv-bpm-v">114 BPM</span></div>
           <input type="range" id="tv-bpm" min="30" max="240" value="114" aria-label="Andamento em BPM"></div>
+        <label class="field">Som da batida <select id="tv-snd" aria-label="Som da batida" style="background:var(--bg-deep);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-sm);padding:4px;font:inherit"><option value="chord">Acorde (violão)</option><option value="click">Clique</option></select></label>
         <div><div class="labelrow"><span>Volume</span><span class="field" id="tv-vol-v">100%</span></div>
           <input type="range" id="tv-vol" min="0" max="100" value="100" aria-label="Volume"></div>
         <div class="row" style="flex-wrap:wrap"><label class="toggle"><input type="checkbox" id="tv-acc"><span class="track"></span>Acelerar +4 BPM a cada 8 compassos até</label>
@@ -1572,7 +1573,7 @@ if (song) {
   const NEXT = { D: 'U', U: 'M', M: '.', '.': 'D' }, ARROW = { D: '↓', U: '↑', M: '×', '.': '·' };
   let custom = {}; try { custom = JSON.parse(localStorage.getItem('tvCustom') || '{}') || {}; } catch (e) {}
   const st = { name: 'Balada Sertaneja', slots: BUILT['Balada Sertaneja'].slice(), bpm: 114, vol: 100, playing: false, bars: 0, pos: -1 };
-  let actx = null, nextT = 0, idx = 0, timer = null, gen = 0, chordBar = 0, played = 0;
+  let actx = null, nextT = 0, idx = 0, timer = null, gen = 0, chordBar = 0, played = 0, sndBar = 0, sndPlayed = 0, master = null, ring = null;
   // Acordes: casas e dedos da 6ª corda (Mi grave) à 1ª; -1 = não tocar.
   const CH = {
     'C': ['x32010', '032010', 'Dó'], 'C7': ['x32310', '032410', 'Dó com sétima'],
@@ -1639,12 +1640,39 @@ if (song) {
     const [f0, f1, d, a] = k === 'D' ? [220, 110, .12, .9] : k === 'U' ? [660, 520, .08, .6] : [900, 900, .03, .35];
     o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d);
     g.gain.setValueAtTime(a * v, t); g.gain.exponentialRampToValueAtTime(.001, t + d + .02);
-    o.connect(g).connect(actx.destination); o.start(t); o.stop(t + d + .03);
+    o.connect(g).connect(master); o.start(t); o.stop(t + d + .03);
+  }
+  // Som do acorde: corda dedilhada (Karplus-Strong), um buffer por nota.
+  const notes = new Map(), OPEN = [40, 45, 50, 55, 59, 64];
+  function pluck(midi) {
+    if (notes.has(midi)) return notes.get(midi);
+    const sr = actx.sampleRate, f = 440 * Math.pow(2, (midi - 69) / 12), N = Math.round(sr / f - .5);
+    const buf = actx.createBuffer(1, Math.round(sr * 1.6), sr), d = buf.getChannelData(0);
+    for (let i = 0; i <= N; i++) d[i] = Math.random() * 2 - 1;
+    for (let i = N + 1; i < d.length; i++) d[i] = .498 * (d[i - N] + d[i - N - 1]);
+    const note = { buf, rate: f * (N + .5) / sr }; notes.set(midi, note); return note;
+  }
+  function damp(t) { if (ring) { ring.gain.setTargetAtTime(0, t, .012); ring = null; } }
+  function strum(k, t, name) {
+    let m = [...CH[name][0]].map((c, i) => c === 'x' ? null : OPEN[i] + +c).filter(n => n !== null);
+    if (k === 'U') m = m.slice(-4).reverse();   // para cima: pega primeiro as cordas agudas
+    damp(t);
+    const g = actx.createGain(), level = (k === 'U' ? .17 : .22) * st.vol / 100;
+    g.gain.setValueAtTime(level, t); g.connect(master);
+    if (k === 'M') g.gain.setTargetAtTime(0, t + .02, .015); else ring = g;
+    m.forEach((n, i) => { const src = actx.createBufferSource(), note = pluck(n); src.buffer = note.buf; src.playbackRate.value = note.rate; src.connect(g); src.start(t + i * .011); });
+  }
+  function sound(i, k, t) {
+    if (i === 0) sndBar = sndPlayed++;
+    if (k === '.') return;
+    const list = $$('tv-snd').value === 'chord' ? progression() : [];
+    if (list.length) strum(k, t, list[Math.floor(sndBar / +$$('tv-per').value) % list.length]);
+    else click(k, t);
   }
   function tick() {
     while (nextT < actx.currentTime + .12) {
       const i = idx, k = st.slots[i], t = nextT;
-      click(k, t);
+      sound(i, k, t);
       const g = gen;
       setTimeout(() => { if (!st.playing || g !== gen) return; st.pos = i; if (i === 0) { chordBar = played++; st.bars++; if ($$('tv-acc').checked && st.bars % 8 === 0 && st.bpm < +$$('tv-tgt').value) st.bpm = Math.min(+$$('tv-tgt').value, st.bpm + 4); } draw(); }, Math.max(0, (t - actx.currentTime) * 1000));
       idx = (idx + 1) % st.slots.length; nextT += 30 / st.bpm;
@@ -1653,8 +1681,8 @@ if (song) {
   function play(on) {
     st.playing = on; gen++;
     if (on) chordBar = played = 0;
-    if (on) { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); idx = 0; nextT = actx.currentTime + .05; tick(); timer = setInterval(tick, 25); }
-    else { clearInterval(timer); st.pos = -1; }
+    if (on) { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); master = actx.createGain(); master.connect(actx.destination); ring = null; sndBar = sndPlayed = 0; idx = 0; nextT = actx.currentTime + .05; tick(); timer = setInterval(tick, 25); }
+    else { clearInterval(timer); st.pos = -1; if (master) { master.disconnect(); master = null; } }
     draw();
   }
   $$('tv-play').onclick = () => play(!st.playing);
@@ -1667,7 +1695,7 @@ if (song) {
   document.querySelectorAll('[data-tv-bpm]').forEach(b => b.onclick = () => { st.bpm = +b.dataset.tvBpm; draw(); });
   $$('tv-bpm').oninput = e => { st.bpm = +e.target.value; draw(); };
   $$('tv-vol').oninput = e => { st.vol = +e.target.value; draw(); };
-  const restartChords = () => { chordBar = played = 0; draw(); };
+  const restartChords = () => { chordBar = played = sndBar = sndPlayed = 0; draw(); };
   $$('tv-prog').onchange = () => { $$('tv-prog-custom').hidden = $$('tv-prog').value !== 'custom'; restartChords(); };
   $$('tv-prog-custom').oninput = $$('tv-per').onchange = restartChords;
   $$('tv-zero').onclick = () => { st.bars = 0; draw(); };
