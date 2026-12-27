@@ -36,6 +36,18 @@ const { chromium } = require('playwright');
   await p.selectOption('#tv-prog', 'custom');
   await p.fill('#tv-prog-custom', 'Bm xyz');
   if (await chord() !== 'Bm' || !(await p.textContent('#tv-prog-msg')).includes('xyz')) errs.push('TREINO acordes digitados');
+  // Minha pasta de estudo: junta partitura e áudio de mesmo nome e abre.
+  await p.evaluate(() => { document.getElementById('pa-card').open = true; });
+  await p.setInputFiles('#pa-files', [
+    { name: 'valsa.alphatex', mimeType: 'text/plain', buffer: Buffer.from('\\title "Pasta"\n.\n0.1.4 1.1.4 3.1.4 0.1.4 |') },
+    { name: 'valsa.wav', mimeType: 'audio/wav', buffer: Buffer.alloc(44) },
+    { name: 'leia.txt', mimeType: 'text/plain', buffer: Buffer.from('x') },
+  ]);
+  if (await p.locator('#pa-lista button').count() !== 1) errs.push('PASTA deveria listar 1 música');
+  await p.evaluate(() => { window.__renderDone = false; });
+  await p.click('#pa-lista button');
+  await p.waitForFunction(() => window.__renderDone && api.score.title === 'Pasta', null, { timeout: 30000 }).catch(() => errs.push('PASTA não abriu a partitura'));
+  if (!(await p.isVisible('#pa-audio'))) errs.push('PASTA sem o player de áudio');
   console.log('instrumentos testados:', insts.length, '| erros:', errs.length ? errs : 'nenhum');
   await b.close();
   if (errs.length) process.exit(1);

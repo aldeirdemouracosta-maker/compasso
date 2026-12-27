@@ -510,6 +510,20 @@
       </div>
     </details>
 
+    <details class="card" id="pa-card">
+      <summary><span class="badge"><svg class="ic"><use href="#i-folder"/></svg></span><span><div class="ttl">Minha pasta de estudo</div><div class="sub" id="pa-sub">Partituras e áudios do seu aparelho</div></span><svg class="ic chev"><use href="#i-chev"/></svg></summary>
+      <div class="body">
+        <div class="row" style="flex-wrap:wrap">
+          <label class="btn"><svg class="ic"><use href="#i-folder"/></svg>Escolher pasta<input type="file" id="pa-dir" webkitdirectory multiple></label>
+          <label class="btn">Escolher arquivos<input type="file" id="pa-files" multiple accept=".alphatex,.gp,.gp3,.gp4,.gp5,.gpx,.xml,.musicxml,.mxl,audio/*,.m4a"></label>
+        </div>
+        <input type="search" id="pa-busca" hidden placeholder="Procurar pelo nome" aria-label="Procurar na pasta de estudo" style="width:100%;background:var(--bg-deep);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-sm);padding:6px 8px;font:inherit;font-size:13px">
+        <div id="pa-lista" style="display:flex;flex-direction:column;gap:4px;max-height:280px;overflow:auto"></div>
+        <audio id="pa-audio" controls hidden style="width:100%"></audio>
+        <p class="hint" style="margin:0">O áudio com o mesmo nome da partitura abre junto. Nada é enviado: os arquivos ficam no seu aparelho, e é preciso escolhê-los de novo quando a página for reaberta.</p>
+      </div>
+    </details>
+
     <details class="card">
       <summary><span class="badge"><svg class="ic"><use href="#i-folder"/></svg></span><span><div class="ttl">Abrir partitura</div><div class="sub">Arquivo ou caminho do .alphatex</div></span><svg class="ic chev"><use href="#i-chev"/></svg></summary>
       <div class="body">
@@ -641,6 +655,59 @@ function loadLocal(src, isVideo) {
 }
 $('yt-load').onclick = () => { const u = $('yt-url').value.trim(); u ? loadYouTube(u) : (song && loadLocal(`../out/${song}/audio.wav`, false)); };
 $('media-file').onchange = e => { const f = e.target.files[0]; if (f) loadLocal(URL.createObjectURL(f), f.type.startsWith('video')); };
+
+// ---------- minha pasta de estudo: lista partituras e áudios do aparelho ----------
+(() => {
+  const SCORE = /\.(alphatex|gp|gp3|gp4|gp5|gpx|xml|musicxml|mxl)$/i, AUDIO = /\.(mp3|m4a|wav|ogg|flac|aac|opus)$/i;
+  let itens = [], aberto = null, url = null;
+  const player = $('pa-audio');
+  function juntar(files) {
+    const porNome = new Map();   // mesma subpasta e mesmo nome (sem extensão) = mesma música
+    for (const f of files) {
+      const tipo = SCORE.test(f.name) ? 'score' : AUDIO.test(f.name) ? 'audio' : null;
+      if (!tipo) continue;
+      const caminho = f.webkitRelativePath || f.name, chave = caminho.replace(/\.[^.]+$/, '').toLowerCase();
+      const it = porNome.get(chave) || { nome: caminho.replace(/\.[^.]+$/, '').split('/').slice(-2).join(' / '), score: null, audio: null };
+      it[tipo] = f; porNome.set(chave, it);
+    }
+    return [...porNome.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt'));
+  }
+  function listar() {
+    const q = $('pa-busca').value.trim().toLowerCase(), box = $('pa-lista');
+    box.textContent = '';
+    for (const it of itens.filter(x => x.nome.toLowerCase().includes(q))) {
+      const b = document.createElement('button'); b.className = 'btn sm'; b.type = 'button';
+      b.style.cssText = 'justify-content:space-between;height:auto;min-height:36px;padding:6px 10px;text-align:left';
+      b.setAttribute('aria-pressed', String(it === aberto));
+      if (it === aberto) b.style.borderColor = 'var(--gold)';
+      const n = document.createElement('span'); n.textContent = it.nome; n.style.overflowWrap = 'anywhere';
+      const t = document.createElement('span'); t.className = 'hint'; t.textContent = it.score && it.audio ? 'partitura + áudio' : it.score ? 'partitura' : 'áudio';
+      b.append(n, t); b.onclick = () => abrir(it); box.appendChild(b);
+    }
+  }
+  function carregar(files) {
+    itens = juntar(files); aberto = null;
+    $('pa-busca').hidden = !itens.length; $('pa-busca').value = '';
+    const np = itens.filter(x => x.score).length, na = itens.filter(x => x.audio).length;
+    $('pa-sub').textContent = itens.length ? `${np} partitura(s) e ${na} áudio(s)` : 'Nenhuma partitura ou áudio nessa escolha';
+    listar();
+  }
+  async function abrir(it) {
+    aberto = it; listar();
+    player.pause(); if (url) URL.revokeObjectURL(url); url = null;
+    player.hidden = !it.audio;
+    if (it.audio) { url = URL.createObjectURL(it.audio); player.src = url; media = { getTime: () => player.currentTime, isPlaying: () => !player.paused && !player.ended }; }
+    else { player.removeAttribute('src'); player.load(); media = null; }
+    if (!it.score) return;
+    show('score');
+    try {
+      if (/\.alphatex$/i.test(it.score.name)) api.tex(await it.score.text());
+      else api.load(await it.score.arrayBuffer());
+    } catch (e) { $('status').textContent = 'Não consegui abrir ' + it.score.name; }
+  }
+  $('pa-dir').onchange = $('pa-files').onchange = e => { carregar([...e.target.files]); e.target.value = ''; };
+  $('pa-busca').oninput = listar;
+})();
 
 // ---------- sincronização: o cursor da partitura segue a mídia ----------
 let wasFollowing = false;
