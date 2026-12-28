@@ -6,7 +6,14 @@ const { chromium } = require('playwright');
   p.on('pageerror', e => errs.push('PAGE ' + e.message));
   p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|favicon/.test(m.text())) errs.push('CONSOLE ' + m.text()); });
   await p.goto('http://localhost:8766/web/index.html');
-  await p.click('#t-score');
+  if (!(await p.isVisible('#abertura'))) errs.push('ABERTURA não apareceu');
+  await p.click('#entrar');
+  if (await p.locator('#album .capa').count() !== 2) errs.push('BIBLIOTECA sem os exemplos');
+  await p.evaluate(() => { window.__renderDone = false; });
+  await p.click('#album .capa');
+  await p.waitForFunction(() => window.__renderDone && api.score.title === 'Frère Jacques', null, { timeout: 60000 }).catch(() => errs.push('BIBLIOTECA não abriu o exemplo'));
+  if ((await p.evaluate(() => api.score.masterBars.length)) !== 8) errs.push('EXEMPLO deveria ter 8 compassos');
+  await p.click('#t-study');
   await p.waitForTimeout(1500);
   const load = async tex => {
     await p.evaluate(t => { window.__renderDone = false; api.tex(t); }, tex);
@@ -24,6 +31,7 @@ const { chromium } = require('playwright');
     }
   }
   // Treino de violão: acordes trocam junto com o compasso.
+  await p.click('#t-treino');
   await p.evaluate(() => { document.getElementById('tv-card').open = true; });
   const chord = () => p.textContent('#tv-chord');
   if (await chord() !== 'C') errs.push('TREINO primeiro acorde deveria ser C');
@@ -37,6 +45,7 @@ const { chromium } = require('playwright');
   await p.fill('#tv-prog-custom', 'Bm xyz');
   if (await chord() !== 'Bm' || !(await p.textContent('#tv-prog-msg')).includes('xyz')) errs.push('TREINO acordes digitados');
   // Minha pasta de estudo: junta partitura e áudio de mesmo nome e abre.
+  await p.click('#t-video');
   await p.evaluate(() => { document.getElementById('pa-card').open = true; });
   await p.setInputFiles('#pa-files', [
     { name: 'valsa.alphatex', mimeType: 'text/plain', buffer: Buffer.from('\\title "Pasta"\n.\n0.1.4 1.1.4 3.1.4 0.1.4 |') },

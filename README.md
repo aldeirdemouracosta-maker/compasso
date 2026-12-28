@@ -1,7 +1,7 @@
 # music-tab — YouTube/áudio → partitura + tablatura
 
 Fluxo: `yt-dlp` → `Demucs` (separa guitarra/baixo/piano) → `Basic Pitch` (áudio→MIDI)
-→ `midi2alphatex.py` (MIDI→partitura+tab) → `web/index.html` (alphaTab, duas abas).
+→ `midi2alphatex.py` (MIDI→partitura+tab) → `web/index.html` (alphaTab; abertura e quatro áreas).
 
 ## Instalação (use Python 3.11 ou 3.12; basic-pitch não instala no 3.13)
     python3.11 -m venv .venv && source .venv/bin/activate
@@ -16,9 +16,7 @@ Fluxo: `yt-dlp` → `Demucs` (separa guitarra/baixo/piano) → `Basic Pitch` (á
     # melodia de uma nota por vez: acrescente --melody (tira notas a mais)
     python serve.py                                      # depois abra http://localhost:8000/web/?song=<nome>
 
-Na página: aba **Vídeo/Áudio** (cole um link do YouTube ou use o áudio local) e aba
-**Partitura & Tab**. Marque "Seguir o vídeo/áudio" para o cursor acompanhar o que está tocando;
-use "Ajuste" (segundos) para alinhar. Informar `--bpm` correto melhora muito o alinhamento.
+Na página: depois da abertura há quatro áreas. **Biblioteca** (exemplos, pasta de estudo, abrir partitura, YouTube ou áudio local), **Tocar** (partitura + tablatura com a barra de tocar embaixo), **Estudar** (trechos, sílabas, sequência de loops e avaliação de ritmo) e **Treino** (batidas e acordes de violão).
 
 ## Recursos de estudo (na página)
 - **Trechos:** arraste sobre a partitura ou digite compassos; loop, velocidade 50–125%, metrônomo, "subir velocidade a cada volta".
@@ -28,7 +26,7 @@ use "Ajuste" (segundos) para alinhar. Informar `--bpm` correto melhora muito o a
 
 ## Interface
 `web/index.html` (marca **Compasso**): painel de controles à esquerda, partitura como folha de papel e régua de pulso embaixo; no celular a ordem é transporte, partitura e blocos.
-Ícones em SVG embutido, fontes Bricolage Grotesque e Instrument Sans em `web/fonts/`. Mockups em `out/mockup/` (`prancha_mockup.png` e telas separadas).
+Ícones em SVG embutido, fontes Bricolage Grotesque, Instrument Sans e Cinzel (SIL OFL) em `web/fonts/`; desenhos originais da abertura e do álbum em `web/album.js`. Mockups em `out/mockup/` (`prancha_mockup.png` e telas separadas).
 
 ## Limitações
 - Transcrição automática erra notas; revise a tab. Quantização fixa em 4/4 e semicolcheias.

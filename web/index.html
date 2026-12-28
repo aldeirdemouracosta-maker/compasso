@@ -8,12 +8,13 @@
   @font-face { font-family:"Bricolage"; src:url(fonts/bricolage.woff2) format("woff2"); font-weight:200 800; font-display:swap; }
   @font-face { font-family:"Instrument"; src:url(fonts/instrument.woff2) format("woff2"); font-weight:400 700; font-display:swap; }
 
+  @font-face { font-family:"Cinzel"; src:url(fonts/cinzel.woff2) format("woff2"); font-weight:400 900; font-display:swap; }
   :root {
-    --bg:#0E3440; --bg-deep:#0A2831; --raise:#124350; --line:#1D5160; --line-soft:#174654;
-    --ink:#EAF4F3; --mute:#8FB3B8; --faint:#5F8A92;
-    --gold:#F2BE3C; --gold-hi:#F8D56E; --gold-lo:#E0A524; --gold-ink:#2B1F00;
-    --mint:#7FD6C2; --ok:#6FD6A0; --early:#6DB8F5; --late:#FF7A66; --extra:#F2BE3C;
-    --paper:#F8FAF9; --r-lg:16px; --r-md:11px; --r-sm:8px;
+    --bg:#14111c; --bg-deep:#100d17; --raise:#2a2436; --line:#3a3350; --line-soft:#2a2438;
+    --ink:#efe6d2; --mute:#c9bfae; --faint:#8c8399;
+    --gold:#d9b56a; --gold-hi:#f6dd9c; --gold-lo:#c2934a; --gold-ink:#2B1F00;
+    --mint:#2aa6a1; --ok:#6FD6A0; --early:#6DB8F5; --late:#FF7A66; --extra:#d9b56a;
+    --paper:#f7f1e3; --r-lg:16px; --r-md:11px; --r-sm:8px;
     --f-display:"Bricolage", "Trebuchet MS", system-ui, sans-serif;
     --f-ui:"Instrument", system-ui, -apple-system, "Segoe UI", sans-serif;
   }
@@ -59,7 +60,7 @@
   .btn:active { transform:translateY(1px); }
   .btn.primary { color:var(--gold-ink); border-color:transparent; background:linear-gradient(180deg,var(--gold-hi),var(--gold-lo));
                  box-shadow:0 1px 0 rgba(255,255,255,.55) inset, 0 -2px 0 rgba(0,0,0,.14) inset, 0 8px 16px rgba(0,0,0,.26); }
-  .btn.primary:hover { background:linear-gradient(180deg,#FBE08A,var(--gold)); }
+  .btn.primary:hover { background:linear-gradient(180deg,#fbe8b4,var(--gold)); }
   .btn.primary:active { box-shadow:0 2px 6px rgba(0,0,0,.3) inset; }
   .btn.quiet { background:none; border-color:transparent; color:var(--mute); }
   .btn.quiet:hover { color:var(--ink); background:rgba(255,255,255,.06); }
@@ -68,7 +69,7 @@
   .btn.play { width:64px; height:64px; padding:0; border-radius:50%; }
   .btn.play .ic { width:28px; height:28px; }
   .btn.stop { width:46px; height:46px; border-radius:50%; padding:0; }
-  .btn.on { background:rgba(242,190,60,.14); border-color:rgba(242,190,60,.55); color:var(--gold-hi); }
+  .btn.on { background:rgba(217,181,106,.14); border-color:rgba(217,181,106,.55); color:var(--gold-hi); }
   .btn[disabled] { opacity:.45; pointer-events:none; }
   label.btn input { display:none; }
 
@@ -87,7 +88,7 @@
   .toggle input { position:absolute; opacity:0; width:0; height:0; }
   .toggle .track { width:38px; height:22px; border-radius:99px; background:var(--bg-deep); border:1px solid var(--line); position:relative; transition:background .18s,border-color .18s; flex:none; }
   .toggle .track::after { content:""; position:absolute; top:2px; left:2px; width:16px; height:16px; border-radius:50%; background:var(--mute); transition:transform .18s,background .18s; }
-  .toggle input:checked + .track { background:rgba(242,190,60,.2); border-color:var(--gold); }
+  .toggle input:checked + .track { background:rgba(217,181,106,.2); border-color:var(--gold); }
   .toggle input:checked + .track::after { transform:translateX(16px); background:var(--gold); }
   .toggle input:focus-visible + .track { outline:2px solid var(--gold); outline-offset:2px; }
 
@@ -117,34 +118,34 @@
   .hand-chroma { display:grid; grid-template-columns:repeat(5,1fr); gap:4px; margin:0 0 6px; }
   .hand-chroma button { background:var(--bg-deep); border:1px solid var(--line); border-radius:var(--r-sm); color:var(--mute); padding:2px 0 3px; cursor:pointer; font:600 12px var(--f-ui); display:flex; flex-direction:column; align-items:center; }
   .hand-chroma button svg { width:100%; height:30px; fill:currentColor; stroke:none; }
-  .hand-chroma button[aria-pressed=true] { color:var(--gold); border-color:var(--gold); background:rgba(242,190,60,.12); }
+  .hand-chroma button[aria-pressed=true] { color:var(--gold); border-color:var(--gold); background:rgba(217,181,106,.12); }
   .hand-chroma button:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
   .hand-layer svg { transition:transform .12s, background-color .12s; border-radius:7px; }
   .kb { font:600 10px var(--f-ui); border:1px solid currentColor; border-radius:4px; padding:0 4px; margin-left:4px; opacity:.7; }
   body.g-hidden .gb, body.g-hidden #g-now { display:none !important; }
   .gb { position:absolute; min-width:13px; height:13px; line-height:13px; padding:0 3px; border-radius:7px; font:700 10px var(--f-ui); text-align:center; box-sizing:border-box; }
-  .gb.lh { background:#0E3440; color:#fff; }
+  .gb.lh { background:#14111c; color:#fff; }
   .gb.pd { background:#2E7D5B; color:#fff; border-radius:3px; }
-  .gb.rh { background:#F2BE3C; color:#2B1F00; border-radius:3px; }
+  .gb.rh { background:#d9b56a; color:#2B1F00; border-radius:3px; }
   .gb.mini { min-width:10px; height:10px; line-height:10px; padding:0 2px; font-size:8px; border-radius:5px; }
   .gb.rh.mini { border-radius:2px; }
   .gb.rh.cont { background:#F7DC8E; font-weight:400; }
   .gb.rh.hid { display:none; }
   .gb.rh.hid.on { display:block; }
-  .gb.on { outline:2px solid #E0A524; transform:scale(1.3); z-index:4; }
+  .gb.on { outline:2px solid #c2934a; transform:scale(1.3); z-index:4; }
   .g-now { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:4px 0 8px; }
   .g-now .gh { display:flex; gap:8px; align-items:center; background:var(--bg-deep); border:1px solid var(--line); border-radius:var(--r-md); padding:6px 8px; }
   .g-now .gh-fig svg { width:44px; height:50px; display:block; }
   .g-now b { display:block; font:700 13px var(--f-display); }
   .g-now span { color:var(--mute); font-size:12px; line-height:1.3; }
-  .hand-layer svg.on { background:#F2BE3C; fill:#2B1F00!important; outline:2px solid #E0A524; transform:scale(1.35); z-index:4; }
+  .hand-layer svg.on { background:#d9b56a; fill:#2B1F00!important; outline:2px solid #c2934a; transform:scale(1.35); z-index:4; }
   .hand-ladder.chrom { gap:2px; }
   .hand-ladder.chrom button { font-size:9.5px; padding-bottom:3px; }
   .hand-ladder.chrom button svg { height:30px; }
   .hand-ladder { display:flex; align-items:flex-end; gap:4px; height:120px; padding:4px 0; }
   .hand-ladder button { flex:1; min-width:0; background:var(--bg-deep); border:1px solid var(--line); border-radius:var(--r-sm); color:var(--mute); padding:2px 0 4px; cursor:pointer; font:600 12px var(--f-ui); display:flex; flex-direction:column; align-items:center; gap:0; }
   .hand-ladder button svg { width:100%; height:40px; fill:currentColor; stroke:none; }
-  .hand-ladder button[aria-pressed=true] { color:var(--gold); border-color:var(--gold); background:rgba(242,190,60,.12); }
+  .hand-ladder button[aria-pressed=true] { color:var(--gold); border-color:var(--gold); background:rgba(217,181,106,.12); }
   .hand-ladder button:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
   .hand-now { display:flex; gap:12px; align-items:center; background:var(--bg-deep); border:1px solid var(--line); border-radius:var(--r-md); padding:8px 12px; margin-bottom:8px; }
   .hand-now svg { width:64px; height:112px; flex:none; fill:var(--gold); }
@@ -171,9 +172,9 @@
   .sheet { background:var(--paper); border-radius:6px 6px 14px 14px; color:#111; box-shadow:0 26px 50px rgba(0,0,0,.34), 0 0 0 1px rgba(0,0,0,.2);
            position:relative; border-top:6px solid var(--gold); }
   #score { height:min(64vh,620px); overflow:auto; padding:6px 10px; }
-  .at-cursor-bar { background:rgba(242,190,60,.20); }
-  .at-selection div { background:rgba(242,190,60,.13); }
-  .at-cursor-beat { background:#E0A524; width:3px; }
+  .at-cursor-bar { background:rgba(217,181,106,.20); }
+  .at-selection div { background:rgba(217,181,106,.13); }
+  .at-cursor-beat { background:#c2934a; width:3px; }
   .at-highlight * { fill:#C47F00; stroke:#C47F00; }
 
   /* ---------- régua de pulso ---------- */
@@ -186,7 +187,7 @@
   .chip i { width:9px; height:9px; border-radius:50%; display:block; }
   .chip.ok i { background:var(--ok); } .chip.early i { background:var(--early); } .chip.late i { background:var(--late); }
   .chip.miss i { background:transparent; border:2px solid var(--faint); } .chip.extra i { background:var(--extra); border-radius:2px; transform:rotate(45deg); }
-  #ev-canvas { display:block; width:100%; height:92px; border-radius:11px; background:#0B2A33; border:1px solid var(--line-soft); }
+  #ev-canvas { display:block; width:100%; height:92px; border-radius:11px; background:#191524; border:1px solid var(--line-soft); }
   .laps { display:flex; flex-direction:column; gap:6px; margin-top:10px; }
   .lap { display:flex; align-items:center; gap:10px; flex-wrap:wrap; font-size:13px; padding:7px 10px; border-radius:10px; background:rgba(255,255,255,.035); }
   .lap strong { font:600 14px var(--f-display); } .lap .sp { color:var(--mute); }
@@ -214,6 +215,79 @@
   [hidden] { display:none !important; }
   textarea { width:100%; min-height:150px; background:var(--bg); color:var(--ink); border:1px solid var(--line); border-radius:11px; padding:10px; font:12.5px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace; resize:vertical; }
   @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+
+  /* ---------- visual de álbum ---------- */
+  :root { --f-title:"Cinzel", Georgia, serif; --rail:132px; }
+  .metal { font-family:var(--f-title); font-weight:900; letter-spacing:.04em; background:linear-gradient(105deg,#7c5a22 0%,#e9c977 18%,#fff6d8 27%,#b98a3a 38%,#f1d894 52%,#8d6a2c 64%,#fffbe9 76%,#c79b4a 88%,#7c5a22 100%); background-size:220% 100%; -webkit-background-clip:text; background-clip:text; color:transparent; animation:brilho 5s ease-in-out infinite alternate; }
+  @keyframes brilho { from { background-position:100% 0 } to { background-position:-20% 0 } }
+  @media (prefers-reduced-motion:reduce) { .metal { animation:none; } }
+  .card .ttl, .ruler h3 { font-family:var(--f-title); font-variation-settings:normal; }
+  body { padding-left:var(--rail); }
+  .top { position:fixed; z-index:20; top:0; bottom:0; left:0; width:var(--rail); flex-direction:column; padding:22px 10px; border-bottom:0; border-right:1px solid var(--line-soft); }
+  .brand { font-size:17px; }
+  .tabs { flex-direction:column; margin:10px 0 0; border:0; background:none; width:100%; gap:8px; }
+  .tab { flex-direction:column; gap:6px; padding:12px 4px; }
+  .tab .ic { width:26px; height:26px; }
+  .tab[aria-selected="true"] { background:rgba(217,181,106,.16); color:var(--gold); box-shadow:none; }
+  .status { margin:auto 0 0; flex-direction:column; text-align:center; font-size:12px; }
+  .stage { grid-template-columns:minmax(0,1fr); padding:18px 24px 0; }
+  .stage .side, .stage .main { min-width:0; }
+  .transport { grid-column:1/-1; order:3; position:sticky; bottom:0; z-index:10; flex-direction:row; flex-wrap:wrap; align-items:center; gap:14px 22px; border-radius:18px 18px 0 0; }
+  .transport .now { margin-left:0; text-align:left; }
+  .transport .labelrow { justify-content:flex-start; }
+  .transport .hint { flex-basis:100%; }
+  #mais { display:none; }
+  body[data-area="tocar"] .side, body[data-area="tocar"] .ruler, body[data-area="treino"] .main, body[data-area="treino"] .transport, body[data-area="treino"] .side > :not(#tv-card), body[data-area="estudar"] #tv-card { display:none !important; }
+  body[data-area="tocar"] #score { height:max(340px, calc(100vh - 210px)); }
+  body[data-area="estudar"] .stage { grid-template-columns:392px minmax(0,1fr); }
+  body[data-area="estudar"] .side { max-height:calc(100vh - 170px); top:12px; }
+  body[data-area="estudar"] #score { height:52vh; }
+  body[data-area="treino"] .side { display:flex; position:static; max-height:none; width:min(640px,100%); margin:0 auto 24px; }
+  .media { max-width:1500px; padding:36px 48px; }
+  .lib-head h1 { margin:0; font:700 clamp(32px,4vw,52px)/1.1 var(--f-title); }
+  .lib-head p { margin:6px 0 0; color:var(--mute); }
+  .lib-h2 { font:700 22px var(--f-title); margin:14px 0 0; }
+  .album { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:30px; padding:6px 4px; }
+  .capa { display:flex; flex-direction:column; gap:10px; padding:11px 11px 14px; background:#efe6d2; color:#1d1824; border:0; cursor:pointer; text-align:left; font:14px var(--f-ui); box-shadow:0 16px 32px rgba(0,0,0,.45); transform:rotate(-1.6deg); transition:transform .15s; }
+  .capa:nth-child(even) { transform:rotate(1.4deg); }
+  .capa:hover, .capa:focus-visible { transform:rotate(0) translateY(-4px); }
+  .capa .foto { aspect-ratio:1; overflow:hidden; }
+  .capa b { font:700 19px/1.2 var(--f-title); }
+  .capa span { color:#5a5064; }
+  .lib-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:16px; align-items:start; }
+  .video { max-width:760px; }
+  #abertura { position:fixed; inset:0; z-index:100; background:#14111c; overflow:hidden; }
+  #ab-colagem { position:absolute; left:50%; top:50%; width:1920px; height:1080px; }
+  .ab-veu { position:absolute; inset:0; background:radial-gradient(ellipse 62% 52% at 50% 50%,rgba(20,17,28,.97) 0,rgba(20,17,28,.9) 55%,rgba(20,17,28,.25) 100%); }
+  .ab-centro { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:22px; text-align:center; padding:24px; }
+  .ab-centro p { margin:0; font-size:clamp(18px,1.7vw,30px); max-width:980px; }
+  .ab-centro h2 { margin:0; font-size:clamp(46px,9.3vw,180px); line-height:1.05; filter:drop-shadow(0 6px 0 rgba(0,0,0,.6)); }
+  .ab-centro i { width:min(560px,70vw); height:3px; background:linear-gradient(90deg,transparent,#d4357a,#d9b56a,#2aa6a1,transparent); }
+  #entrar { margin-top:14px; padding:18px 58px; border:0; border-radius:999px; background:linear-gradient(180deg,#f6dd9c,#c2934a); color:#1c1408; font:700 25px var(--f-title); cursor:pointer; box-shadow:0 10px 30px rgba(217,181,106,.35); }
+
+  @media (max-width:900px) {
+    :root { --rail:0px; }
+    body { padding-bottom:66px; }
+    .top { position:static; width:auto; flex-direction:row; justify-content:space-between; padding:12px 16px; border-right:0; }
+    .tabs { position:fixed; z-index:20; left:0; right:0; bottom:0; margin:0; flex-direction:row; gap:0; padding:4px; background:var(--bg-deep); border-top:1px solid var(--line-soft); border-radius:0; height:66px; }
+    .tab { flex:1; font-size:12px; padding:6px 2px; gap:3px; }
+    .tab .ic { width:22px; height:22px; }
+    .status { margin:0; flex-direction:row; }
+    .stage, body[data-area="estudar"] .stage { grid-template-columns:minmax(0,1fr); padding:8px 10px 0; }
+    body[data-area="estudar"] .side { display:contents; }
+    body[data-area="estudar"] details.card { order:2; }
+    .transport { bottom:66px; gap:8px; padding:10px; margin:0 -10px; }
+    #mais { display:inline-flex; order:2; }
+    .transport .main-row { gap:10px; }
+    .transport:not(.aberto) .vel > span { display:none; }
+    .transport:not(.aberto) #mais { margin-left:auto; height:30px; }
+    .transport:not(.aberto) > :not(.main-row):not(#mais):not(.vel) { display:none; }
+    .transport .now { display:none; }
+    body[data-area="tocar"] #score { height:max(300px, calc(100vh - 310px)); }
+    .media { padding:20px 14px; }
+    .album { grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
+    .lib-cards { grid-template-columns:minmax(0,1fr); }
+  }
 </style>
 </head>
 <body>
@@ -251,16 +325,40 @@
 </svg>
 
 <header class="top">
-  <div class="brand"><span class="logo"><svg class="ic"><use href="#i-metronome"/></svg></span>Compasso</div>
-  <nav class="tabs" role="tablist" aria-label="Seções">
-    <button class="tab" role="tab" id="t-video" aria-selected="true"><svg class="ic"><use href="#i-video"/></svg>Vídeo e áudio</button>
-    <button class="tab" role="tab" id="t-score" aria-selected="false"><svg class="ic"><use href="#i-score"/></svg>Partitura e tab</button>
+  <div class="brand"><span class="metal">Compasso</span></div>
+  <nav class="tabs" role="tablist" aria-label="Áreas">
+    <button class="tab" role="tab" id="t-video" aria-selected="true"><svg class="ic"><use href="#i-folder"/></svg>Biblioteca</button>
+    <button class="tab" role="tab" id="t-score" aria-selected="false"><svg class="ic"><use href="#i-play"/></svg>Tocar</button>
+    <button class="tab" role="tab" id="t-study" aria-selected="false"><svg class="ic"><use href="#i-repeat"/></svg>Estudar</button>
+    <button class="tab" role="tab" id="t-treino" aria-selected="false"><svg class="ic"><use href="#i-drum"/></svg>Treino</button>
   </nav>
   <span class="status" id="status" role="status">Pronto</span>
 </header>
 
 <!-- ABA 1: vídeo ou áudio -->
 <section class="panel media" id="p-video">
+  <div class="lib-head"><h1>Seu álbum</h1><p>Escolha uma música para começar.</p></div>
+  <div class="album" id="album"></div>
+  <div class="lib-cards"><details class="card" id="pa-card" open>
+      <summary><span class="badge"><svg class="ic"><use href="#i-folder"/></svg></span><span><div class="ttl">Minha pasta de estudo</div><div class="sub" id="pa-sub">Partituras e áudios do seu aparelho</div></span><svg class="ic chev"><use href="#i-chev"/></svg></summary>
+      <div class="body">
+        <div class="row" style="flex-wrap:wrap">
+          <label class="btn"><svg class="ic"><use href="#i-folder"/></svg>Escolher pasta<input type="file" id="pa-dir" webkitdirectory multiple></label>
+          <label class="btn">Escolher arquivos<input type="file" id="pa-files" multiple accept=".alphatex,.gp,.gp3,.gp4,.gp5,.gpx,.xml,.musicxml,.mxl,audio/*,.m4a"></label>
+        </div>
+        <input type="search" id="pa-busca" hidden placeholder="Procurar pelo nome" aria-label="Procurar na pasta de estudo" style="width:100%;background:var(--bg-deep);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-sm);padding:6px 8px;font:inherit;font-size:13px">
+        <div id="pa-lista" style="display:flex;flex-direction:column;gap:4px;max-height:280px;overflow:auto"></div>
+        
+        <p class="hint" style="margin:0">O áudio com o mesmo nome da partitura abre junto. Nada é enviado: os arquivos ficam no seu aparelho, e é preciso escolhê-los de novo quando a página for reaberta.</p>
+      </div>
+    </details><details class="card" id="ab-card" open>
+      <summary><span class="badge"><svg class="ic"><use href="#i-folder"/></svg></span><span><div class="ttl">Abrir partitura</div><div class="sub">Arquivo ou caminho do .alphatex</div></span><svg class="ic chev"><use href="#i-chev"/></svg></summary>
+      <div class="body">
+        <div class="row"><input type="text" id="tex-url" placeholder="../out/minha_musica/tab.alphatex" style="flex:1" aria-label="Caminho do .alphatex"><button class="btn" id="tex-load">Carregar</button></div>
+        <label class="btn"><svg class="ic"><use href="#i-folder"/></svg>Abrir .alphatex, .gp ou .musicxml<input type="file" id="score-file" accept=".alphatex,.gp,.gp3,.gp4,.gp5,.gpx,.xml,.musicxml,.mxl"></label>
+      </div>
+    </details></div>
+  <h2 class="lib-h2">Vídeo ou áudio para tocar junto</h2>
   <div class="media-bar">
     <div class="input-ic"><svg class="ic"><use href="#i-link"/></svg><input type="text" id="yt-url" placeholder="Cole o link de um vídeo do YouTube" aria-label="Link do YouTube"></div>
     <button class="btn primary" id="yt-load"><svg class="ic"><use href="#i-video"/></svg>Carregar vídeo</button>
@@ -274,31 +372,6 @@
 <!-- ABA 2: partitura + tablatura -->
 <section class="panel stage" id="p-score" hidden>
   <aside class="side">
-
-    <div class="transport">
-      <div class="main-row">
-        <button class="btn primary play" id="play" aria-label="Tocar"><svg class="ic" id="play-ic"><use href="#i-play"/></svg></button>
-        <button class="btn stop" id="stop" aria-label="Parar"><svg class="ic"><use href="#i-stop"/></svg></button>
-        <div class="now"><b id="now-speed">100%</b><span>velocidade</span></div>
-      </div>
-      <div class="labelrow"><span><svg class="ic"><use href="#i-gauge"/></svg>Velocidade</span>
-        <div class="seg" data-for="speed" role="group" aria-label="Velocidade">
-          <button data-v="0.5">50</button><button data-v="0.75">75</button><button data-v="1" aria-pressed="true">100</button><button data-v="1.25">125</button>
-        </div>
-      </div>
-      <select id="speed" class="sr" aria-hidden="true" tabindex="-1">
-        <option value="0.5">50%</option><option value="0.75">75%</option><option value="1" selected>100%</option><option value="1.25">125%</option>
-      </select>
-      <div class="labelrow"><span>Tom</span><select id="tom" aria-label="Mudar o tom da música" style="max-width:65%;background:var(--bg-deep);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-sm);padding:6px 8px;font:inherit;font-size:13px"></select></div>
-      <p class="hint" id="tom-hint" hidden style="margin:0"></p>
-      <div class="row" style="justify-content:space-between;flex-wrap:wrap">
-        <label class="toggle" title="Desligado: modo mudo, só o cursor e o metrônomo"><input type="checkbox" id="som" checked><span class="track"></span>Som do instrumento</label>
-        <label class="toggle"><input type="checkbox" id="metro"><span class="track"></span><svg class="ic"><use href="#i-metronome"/></svg>Metrônomo</label>
-        <label class="toggle"><input type="checkbox" id="follow"><span class="track"></span><svg class="ic"><use href="#i-sync"/></svg>Seguir o vídeo</label>
-      </div>
-      <div class="labelrow"><span><svg class="ic"><use href="#i-timer"/></svg>Ajuste de sincronia</span>
-        <span class="field"><input type="number" id="offset" value="0" step="0.1" aria-label="Ajuste em segundos"> s</span></div>
-    </div>
 
     <details class="card" open>
       <summary><span class="badge"><svg class="ic"><use href="#i-range"/></svg></span><span><div class="ttl">Estudo por trechos</div><div class="sub" id="range-info">Nenhum trecho marcado. Toca tudo.</div></span><svg class="ic chev"><use href="#i-chev"/></svg></summary>
@@ -513,30 +586,13 @@
       </div>
     </details>
 
-    <details class="card" id="pa-card">
-      <summary><span class="badge"><svg class="ic"><use href="#i-folder"/></svg></span><span><div class="ttl">Minha pasta de estudo</div><div class="sub" id="pa-sub">Partituras e áudios do seu aparelho</div></span><svg class="ic chev"><use href="#i-chev"/></svg></summary>
-      <div class="body">
-        <div class="row" style="flex-wrap:wrap">
-          <label class="btn"><svg class="ic"><use href="#i-folder"/></svg>Escolher pasta<input type="file" id="pa-dir" webkitdirectory multiple></label>
-          <label class="btn">Escolher arquivos<input type="file" id="pa-files" multiple accept=".alphatex,.gp,.gp3,.gp4,.gp5,.gpx,.xml,.musicxml,.mxl,audio/*,.m4a"></label>
-        </div>
-        <input type="search" id="pa-busca" hidden placeholder="Procurar pelo nome" aria-label="Procurar na pasta de estudo" style="width:100%;background:var(--bg-deep);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-sm);padding:6px 8px;font:inherit;font-size:13px">
-        <div id="pa-lista" style="display:flex;flex-direction:column;gap:4px;max-height:280px;overflow:auto"></div>
-        <audio id="pa-audio" controls hidden style="width:100%"></audio>
-        <p class="hint" style="margin:0">O áudio com o mesmo nome da partitura abre junto. Nada é enviado: os arquivos ficam no seu aparelho, e é preciso escolhê-los de novo quando a página for reaberta.</p>
-      </div>
-    </details>
+    
 
-    <details class="card">
-      <summary><span class="badge"><svg class="ic"><use href="#i-folder"/></svg></span><span><div class="ttl">Abrir partitura</div><div class="sub">Arquivo ou caminho do .alphatex</div></span><svg class="ic chev"><use href="#i-chev"/></svg></summary>
-      <div class="body">
-        <div class="row"><input type="text" id="tex-url" placeholder="../out/minha_musica/tab.alphatex" style="flex:1" aria-label="Caminho do .alphatex"><button class="btn" id="tex-load">Carregar</button></div>
-        <label class="btn"><svg class="ic"><use href="#i-folder"/></svg>Abrir .alphatex, .gp ou .musicxml<input type="file" id="score-file" accept=".alphatex,.gp,.gp3,.gp4,.gp5,.gpx,.xml,.musicxml,.mxl"></label>
-      </div>
-    </details>
+    
   </aside>
 
   <div class="main">
+    <audio id="pa-audio" controls hidden style="width:100%"></audio>
     <div class="sheet"><div id="score-wrap"><div id="score"></div></div></div>
 
     <section class="ruler" aria-label="Régua de pulso">
@@ -556,8 +612,40 @@
       <div class="sr" id="ev-summary" aria-live="polite"></div>
     </section>
   </div>
+
+    <div class="transport">
+      <button class="btn sm" id="mais" aria-expanded="false">Mais ajustes</button>
+      <div class="main-row">
+        <button class="btn primary play" id="play" aria-label="Tocar"><svg class="ic" id="play-ic"><use href="#i-play"/></svg></button>
+        <button class="btn stop" id="stop" aria-label="Parar"><svg class="ic"><use href="#i-stop"/></svg></button>
+        <div class="now"><b id="now-speed">100%</b><span>velocidade</span></div>
+      </div>
+      <div class="labelrow vel"><span><svg class="ic"><use href="#i-gauge"/></svg>Velocidade</span>
+        <div class="seg" data-for="speed" role="group" aria-label="Velocidade">
+          <button data-v="0.5">50</button><button data-v="0.75">75</button><button data-v="1" aria-pressed="true">100</button><button data-v="1.25">125</button>
+        </div>
+      </div>
+      <select id="speed" class="sr" aria-hidden="true" tabindex="-1">
+        <option value="0.5">50%</option><option value="0.75">75%</option><option value="1" selected>100%</option><option value="1.25">125%</option>
+      </select>
+      <div class="labelrow"><span>Tom</span><select id="tom" aria-label="Mudar o tom da música" style="max-width:65%;background:var(--bg-deep);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-sm);padding:6px 8px;font:inherit;font-size:13px"></select></div>
+      <p class="hint" id="tom-hint" hidden style="margin:0"></p>
+      <div class="row" style="justify-content:space-between;flex-wrap:wrap">
+        <label class="toggle" title="Desligado: modo mudo, só o cursor e o metrônomo"><input type="checkbox" id="som" checked><span class="track"></span>Som do instrumento</label>
+        <label class="toggle"><input type="checkbox" id="metro"><span class="track"></span><svg class="ic"><use href="#i-metronome"/></svg>Metrônomo</label>
+        <label class="toggle"><input type="checkbox" id="follow"><span class="track"></span><svg class="ic"><use href="#i-sync"/></svg>Seguir o vídeo</label>
+      </div>
+      <div class="labelrow"><span><svg class="ic"><use href="#i-timer"/></svg>Ajuste de sincronia</span>
+        <span class="field"><input type="number" id="offset" value="0" step="0.1" aria-label="Ajuste em segundos"> s</span></div>
+    </div>
 </section>
 
+<div id="abertura" role="dialog" aria-modal="true" aria-labelledby="ab-nome">
+  <div id="ab-colagem" aria-hidden="true"></div><div class="ab-veu"></div>
+  <div class="ab-centro"><p>Bem-vindo ao</p><h2 id="ab-nome" class="metal">Compasso</h2><i></i><p>Clássicos e anos 80 no seu violão, um compasso de cada vez.</p><button id="entrar">Entrar</button></div>
+</div>
+
+<script src="album.js"></script>
 <script src="alphatab/alphaTab.min.js"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -581,15 +669,17 @@ document.querySelectorAll('.seg').forEach(sg => sg.querySelectorAll('button').fo
 }));
 
 // ---------- abas ----------
+const AREAS = { video: 'biblioteca', score: 'tocar', study: 'estudar', treino: 'treino' };
 function show(which) {
   $('p-video').hidden = which !== 'video';
-  $('p-score').hidden = which !== 'score';
-  $('t-video').setAttribute('aria-selected', which === 'video');
-  $('t-score').setAttribute('aria-selected', which === 'score');
-  if (which === 'score' && api) { api.render(); setTimeout(() => api.score && renderEval(), 80); }
+  $('p-score').hidden = which === 'video';
+  document.body.dataset.area = AREAS[which];
+  Object.keys(AREAS).forEach(k => $('t-' + k).setAttribute('aria-selected', String(k === which)));
+  if (which === 'treino') $('tv-card').open = true;
+  if ((which === 'score' || which === 'study') && api) { api.render(); setTimeout(() => api.score && renderEval(), 80); }
 }
-$('t-video').onclick = () => show('video');
-$('t-score').onclick = () => show('score');
+Object.keys(AREAS).forEach(k => $('t-' + k).onclick = () => show(k));
+$('mais').onclick = () => $('mais').setAttribute('aria-expanded', String($('mais').parentElement.classList.toggle('aberto')));
 
 // ---------- alphaTab ----------
 const api = new alphaTab.AlphaTabApi($('score'), {
@@ -618,9 +708,10 @@ async function loadTex(url) {
   api.tex(await r.text());
   $('tex-url').value = url;
 }
-$('tex-load').onclick = () => loadTex($('tex-url').value);
+$('tex-load').onclick = () => { show('score'); loadTex($('tex-url').value); };
 $('score-file').onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
+  show('score');
   if (/\.alphatex$/i.test(f.name)) api.tex(await f.text());
   else api.load(await f.arrayBuffer());
 };
@@ -971,7 +1062,7 @@ const HANDS = {
   la: { lift: 70, name: 'Lá', how: 'Mão relaxada, com os dedos caídos para baixo, na altura do queixo.',
     svg: '<rect x="6" y="20" width="30" height="13" rx="6"/><rect x="32" y="22" width="11" height="28" rx="5.5"/><rect x="44" y="26" width="9" height="20" rx="4.5"/>' },
   ti: { lift: 84, name: 'Si', how: 'Punho fechado com o indicador apontando para cima, na altura dos olhos. Ele "puxa" para o dó de cima.',
-    svg: '<rect x="12" y="26" width="38" height="26" rx="9"/><rect x="12" y="4" width="10" height="28" rx="5"/><g stroke="#0A2831" stroke-width="2" stroke-linecap="round" fill="none"><path d="M26 34h20M26 40h20M26 46h20"/><path d="M13 36q9 5 9 14"/></g>' }
+    svg: '<rect x="12" y="26" width="38" height="26" rx="9"/><rect x="12" y="4" width="10" height="28" rx="5"/><g stroke="#100d17" stroke-width="2" stroke-linecap="round" fill="none"><path d="M26 34h20M26 40h20M26 46h20"/><path d="M13 36q9 5 9 14"/></g>' }
 };
 const HAND_BASE = { do:'do', di:'do', re:'re', ri:'re', mi:'mi', fa:'fa', fi:'fa', sol:'sol', si:'sol', la:'la', li:'la', ti:'ti',
   ra:'re', me:'mi', se:'sol', le:'la', te:'ti' };
@@ -997,9 +1088,9 @@ function showHand(syl, midi) {
     : ` ${plural.charAt(0).toUpperCase() + plural.slice(1)} abaixo: mesmo sinal, com a mão mais baixa.`;
   const hn = $('hand-now');
   if (!$('hn-hand')) {
-    let rail = '<line x1="8" y1="14" x2="8" y2="100" stroke="#1D5160" stroke-width="2" stroke-linecap="round"/>';
+    let rail = '<line x1="8" y1="14" x2="8" y2="100" stroke="#3a3350" stroke-width="2" stroke-linecap="round"/>';
     [[-2],[-1],[0],[1],[2],[3]].forEach(([o]) => { const y = 100 - ((o * 98 + 196) / 490) * 84;
-      rail += `<line x1="4" y1="${y}" x2="12" y2="${y}" stroke="#5F8A92" stroke-width="1.5"/><text x="13" y="${y + 3}" font-size="7" fill="#5F8A92" stroke="none">do${octMark(o)}</text>`; });
+      rail += `<line x1="4" y1="${y}" x2="12" y2="${y}" stroke="#8c8399" stroke-width="1.5"/><text x="13" y="${y + 3}" font-size="7" fill="#8c8399" stroke="none">do${octMark(o)}</text>`; });
     hn.innerHTML = `<svg viewBox="0 0 60 112" aria-hidden="true">${rail}<g id="hn-hand"></g></svg><div id="hn-txt"></div>`;
   }
   const pos = Math.max(-196, Math.min(294, h.lift + av * 7 + oct * 98)), yc = 100 - ((pos + 196) / 490) * 84;
@@ -1250,7 +1341,7 @@ function pedalPlan(E) {
 }
 const pedalLabel = f => (f.foot === 'L' ? 'E' : 'D') + (f.heel ? '∪' : '∧');
 function footSvg(foot, heel) {   // dois pés vistos de cima; a parte ativa (ponta ou calcanhar) fica dourada
-  const f = (cx, on, ho) => `<ellipse cx="${cx}" cy="22" rx="9" ry="13" fill="${on && !ho ? '#F2BE3C' : '#5F8A92'}"/><ellipse cx="${cx}" cy="50" rx="7" ry="9" fill="${on && ho ? '#F2BE3C' : '#5F8A92'}"/>`;
+  const f = (cx, on, ho) => `<ellipse cx="${cx}" cy="22" rx="9" ry="13" fill="${on && !ho ? '#d9b56a' : '#8c8399'}"/><ellipse cx="${cx}" cy="50" rx="7" ry="9" fill="${on && ho ? '#d9b56a' : '#8c8399'}"/>`;
   return `<svg viewBox="0 0 64 72" aria-hidden="true">${f(18, foot === 'L', heel)}${f(46, foot === 'R', heel)}</svg>`;
 }
 function showHarpNow(note) {
@@ -1375,10 +1466,10 @@ const rhName = k => (isVln() || instKind() === 'dbass') && ['d', 'u'].includes(k
 const LH_NAME = ['solta', 'indicador', 'médio', 'anular', 'mindinho'];   // 'T' = polegar (violoncelo, posição do polegar)
 // mão desenhada: palma + 4 dedos + polegar; o dedo ativo fica dourado
 function guitarHandSvg(kind, active) {
-  const on = i => ((Array.isArray(active) ? active.includes(i) : active === i) ? 'fill="#F2BE3C"' : 'fill="#5F8A92"');
+  const on = i => ((Array.isArray(active) ? active.includes(i) : active === i) ? 'fill="#d9b56a"' : 'fill="#8c8399"');
   // dedos (1..4 ou i m a) da esquerda para a direita; polegar à esquerda (esquerda: lado do braço) 
   const fx = [14, 26, 38, 50], fh = [30, 38, 34, 24];
-  let g = '<rect x="12" y="38" width="46" height="30" rx="10" fill="#1D5160"/>';
+  let g = '<rect x="12" y="38" width="46" height="30" rx="10" fill="#3a3350"/>';
   fx.forEach((x, k) => { const id = kind === 'L' ? k + 1 : ['i', 'm', 'a', null][k]; if (kind === 'R' && k === 3) { g += `<rect x="${x}" y="${68 - fh[k] - 4}" width="9" height="${fh[k]}" rx="4.5" fill="#35707c"/>`; return; }
     g += `<rect x="${x}" y="${40 - fh[k]}" width="9" height="${fh[k] + 6}" rx="4.5" ${on(id)}/>`; });
   g += `<rect x="2" y="44" width="16" height="9" rx="4.5" transform="rotate(-25 10 48)" ${on(kind === 'R' ? 'p' : 'th')}/>`;
@@ -1387,7 +1478,7 @@ function guitarHandSvg(kind, active) {
 // arco: vara com crina; a seta mostra a direção (para baixo = do talão à ponta)
 function bowSvg(k) {
   const dn = k === 'd', ax = dn ? 12 : 52, bx = dn ? 52 : 12;
-  return `<svg viewBox="0 0 64 72" aria-hidden="true"><path d="M6 46 Q32 30 58 46" fill="none" stroke="#C9A36B" stroke-width="3" stroke-linecap="round"/><path d="M8 50 L56 50" stroke="#E8E2D0" stroke-width="2.5" stroke-linecap="round"/><rect x="5" y="44" width="10" height="9" rx="2" fill="#1D5160"/><path d="M${ax} 62 L${bx} 62 M${bx} 62 l${dn ? -7 : 7} -5 M${bx} 62 l${dn ? -7 : 7} 5" fill="none" stroke="#F2BE3C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="${dn ? '' : 'translate(0 0)'}"/><text x="32" y="22" text-anchor="middle" font-size="16" font-weight="700" fill="#F2BE3C">${k === 'd' ? '⊓' : 'V'}</text></svg>`;
+  return `<svg viewBox="0 0 64 72" aria-hidden="true"><path d="M6 46 Q32 30 58 46" fill="none" stroke="#C9A36B" stroke-width="3" stroke-linecap="round"/><path d="M8 50 L56 50" stroke="#E8E2D0" stroke-width="2.5" stroke-linecap="round"/><rect x="5" y="44" width="10" height="9" rx="2" fill="#3a3350"/><path d="M${ax} 62 L${bx} 62 M${bx} 62 l${dn ? -7 : 7} -5 M${bx} 62 l${dn ? -7 : 7} 5" fill="none" stroke="#d9b56a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="${dn ? '' : 'translate(0 0)'}"/><text x="32" y="22" text-anchor="middle" font-size="16" font-weight="700" fill="#d9b56a">${k === 'd' ? '⊓' : 'V'}</text></svg>`;
 }
 // posição aproximada no braço (violino, viola, violoncelo) a partir de onde o dedo 1 está: 1ª posição = dedo 1 a 1 ou 2 semitons da corda solta
 const POS_BY_SEMI = [0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 6, 7];
@@ -1447,7 +1538,7 @@ function drawScoreHands() {
           if (wantLH) html += `<span class="gb lh${cls}" data-b="${b.id}" style="left:${vb.x + vb.w / 2 + 6}px;top:${ly - 8}px">${f.lh}</span>`;
           if (wantRH) html += `<span class="gb rh${f.slur === 'mid' || f.slur === 'end' ? ' cont' : ''}${cls}${crowd && n !== low ? ' hid' : ''}" data-b="${b.id}" style="left:${vb.x + vb.w / 2 + 6}px;top:${ly + 6}px">${f.slur === 'mid' || f.slur === 'end' ? '‿' : rhLabel(f.rh)}</span>`; });
       }
-      if (wantGlyph && base) html += `<svg data-b="${b.id}" viewBox="2 2 56 56" width="${size}" height="${size}" style="position:absolute;left:${x}px;top:${y}px;fill:#0E3440" aria-hidden="true"><title>${name}</title>${tiltSvg(base, HAND_ALT[name] || 0)}</svg>`;
+      if (wantGlyph && base) html += `<svg data-b="${b.id}" viewBox="2 2 56 56" width="${size}" height="${size}" style="position:absolute;left:${x}px;top:${y}px;fill:#14111c" aria-hidden="true"><title>${name}</title>${tiltSvg(base, HAND_ALT[name] || 0)}</svg>`;
     });
   })));
   layer.innerHTML = html; surf.appendChild(layer);
@@ -1656,12 +1747,12 @@ function renderEval() {
     for (let q = 1; q < 4; q++) { const tq = s + q * 960 * mpt; if (tq < t1) { g.strokeStyle = C('--line-soft'); g.lineWidth = 1; g.beginPath(); g.moveTo(X(tq), H / 2 - 8); g.lineTo(X(tq), H / 2 + 8); g.stroke(); } }
   });
   // notas esperadas
-  g.fillStyle = '#5E97A0'; exp.forEach(t => { g.beginPath(); g.roundRect(X(t) - 2, 20, 4, H - 44, 2); g.fill(); });
+  g.fillStyle = '#8a7fa0'; exp.forEach(t => { g.beginPath(); g.roundRect(X(t) - 2, 20, 4, H - 44, 2); g.fill(); });
   // batidas ligadas à nota esperada
   const col = { ok: C('--ok'), early: C('--early'), late: C('--late') };
   st.res.forEach(h => {
     const xe = X(exp[h.i]), xh = X(h.h); g.strokeStyle = col[h.v]; g.globalAlpha = .55; g.lineWidth = 2; g.beginPath(); g.moveTo(xe, H / 2); g.lineTo(xh, H / 2); g.stroke(); g.globalAlpha = 1;
-    g.fillStyle = col[h.v]; g.beginPath(); g.arc(xh, H / 2, 7, 0, 7); g.fill(); g.strokeStyle = '#0B2A33'; g.lineWidth = 2; g.stroke();
+    g.fillStyle = col[h.v]; g.beginPath(); g.arc(xh, H / 2, 7, 0, 7); g.fill(); g.strokeStyle = '#191524'; g.lineWidth = 2; g.stroke();
   });
   g.fillStyle = C('--extra'); st.extras.forEach(h => { const x = X(h), y = H - 28; g.beginPath(); g.moveTo(x, y - 7); g.lineTo(x + 7, y); g.lineTo(x, y + 7); g.lineTo(x - 7, y); g.closePath(); g.fill(); });
   // cursor
@@ -1736,8 +1827,36 @@ $('ev-cal').onclick = () => {
   }, 1000 + N * beat * 1000 + 800);
 };
 
+// ---------- abertura e álbum ----------
+const moldura = (svg, extra) => `<div style="${extra}">${svg}</div>`;
+$('ab-colagem').innerHTML = ALBUM.colagem.map(([a, x, y, w, h, giro, leg, z, rasgo]) =>
+  `<div style="position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;transform:rotate(${giro}deg);z-index:${z};filter:drop-shadow(0 16px 22px rgba(0,0,0,.6))">` +
+  `<div style="width:100%;height:100%;box-sizing:border-box;padding:11px 11px ${leg ? 42 : 11}px;background:#efe6d2;${rasgo ? 'clip-path:polygon(0 2%,9% 0,21% 2.5%,36% .5%,52% 2%,68% 0,83% 2.5%,100% 1%,98.5% 20%,100% 43%,98% 66%,100% 84%,99% 100%,80% 98%,63% 100%,45% 97.5%,28% 100%,12% 98%,0 100%,1.8% 77%,0 55%,2% 31%)' : ''}">` +
+  moldura(ALBUM.arte[a], 'width:100%;height:100%;overflow:hidden;filter:sepia(.12)') +
+  (leg ? `<span style="position:absolute;left:16px;bottom:12px;font:17px var(--f-title);color:#3a2d20">${leg}</span>` : '') + '</div></div>').join('');
+const ajustaColagem = () => { $('ab-colagem').style.transform = `translate(-50%,-50%) scale(${Math.max(innerWidth / 1920, innerHeight / 1080)})`; };
+addEventListener('resize', ajustaColagem); ajustaColagem();
+const fora = [document.querySelector('header.top'), $('p-video'), $('p-score')];
+const abertura = aberta => { $('abertura').hidden = !aberta; fora.forEach(el => el.inert = aberta); };
+$('entrar').onclick = () => { abertura(false); $('t-video').focus(); };
+const CAB = '\\tuning E4 B3 G3 D3 A2 E2\n\\ts 4 4\n\\staff{score tabs}\n\\instrument 25\n.\n';
+const EXEMPLOS = [
+  ['Frère Jacques', 'Tradicional, primeira melodia', 'violino', 100,
+    '1.2.4 3.2.4 0.1.4 1.2.4 | 1.2.4 3.2.4 0.1.4 1.2.4 | 0.1.4 1.1.4 3.1.2 | 0.1.4 1.1.4 3.1.2 | 3.1.8 5.1.8 3.1.8 1.1.8 0.1.4 1.2.4 | 3.1.8 5.1.8 3.1.8 1.1.8 0.1.4 1.2.4 | 1.2.4 0.3.4 1.2.2 | 1.2.4 0.3.4 1.2.2 |'],
+  ['Escala de Dó', 'Aquecimento, subindo e descendo', 'violao', 80,
+    '3.5.4 0.4.4 2.4.4 3.4.4 | 0.3.4 2.3.4 0.2.4 1.2.4 | 1.2.4 0.2.4 2.3.4 0.3.4 | 3.4.4 2.4.4 0.4.4 3.5.4 |'],
+];
+EXEMPLOS.forEach(([nome, sub, arte, bpm, notas]) => {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'capa';
+  b.innerHTML = moldura(ALBUM.arte[arte], '').replace('<div style="">', '<div class="foto">') + `<b>${nome}</b><span>${sub}</span>`;
+  b.onclick = () => { show('score'); api.tex(`\\title "${nome}"\n\\tempo ${bpm}\n${CAB}${notas}`); };
+  $('album').appendChild(b);
+});
+
 // ---------- início ----------
 show('video');
+abertura(!song && !params.get('tex'));
+if (!$('abertura').hidden) $('entrar').focus();
 if (song) {
   loadTex(`../out/${song}/tab.alphatex`);
   loadLocal(`../out/${song}/audio.wav`, false);
