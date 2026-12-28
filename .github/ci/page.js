@@ -56,6 +56,20 @@ const { chromium } = require('playwright');
     return vistos.join();
   });
   if (mudos !== 'true,false') errs.push('SOM não calou e devolveu a faixa: ' + mudos);
+  // Tom: subir 2 semitons muda o som e as casas; voltar ao original restaura.
+  await p.evaluate(() => { window.__renderDone = false; api.tex('.\n3.5.4 3.2.4 1.2.4 (0.1 1.2 0.3).4 |'); });
+  await p.waitForFunction(() => window.__renderDone && document.getElementById('tom').options.length === 12);
+  const tom = async k => p.evaluate(async k => {
+    const s = document.getElementById('tom'); s.value = k; s.onchange();
+    await new Promise(r => setTimeout(r, 600));
+    const bts = api.score.tracks[0].staves[0].bars[0].voices[0].beats;
+    return { alturas: bts.map(b => b.notes.map(n => n.realValue).sort((a, b) => a - b).join(' ')).join(), casas: bts.map(b => b.notes.map(n => n.string + ':' + n.fret).sort().join(' ')).join(), ks: api.score.masterBars[0].keySignature };
+  }, k);
+  const t0 = await tom('0'), t2 = await tom('2'), t0b = await tom('0');
+  const sobe = t0.alturas.split(',').map(x => x.split(' ').map(n => +n + 2).join(' ')).join();
+  if (t2.alturas !== sobe) errs.push(`TOM +2 errado: ${t0.alturas} -> ${t2.alturas}`);
+  if (t2.ks !== 2) errs.push('TOM +2 deveria ter armadura de Ré (2 sustenidos): ' + t2.ks);
+  if (t0b.casas !== t0.casas || t0b.alturas !== t0.alturas) errs.push('TOM original não voltou');
   console.log('instrumentos testados:', insts.length, '| erros:', errs.length ? errs : 'nenhum');
   await b.close();
   if (errs.length) process.exit(1);
