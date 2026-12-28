@@ -86,6 +86,24 @@ def remove_ghosts(notes, min_velocity=40):
     return out
 
 
+def one_at_a_time(notes):
+    """Melodia de uma nota por vez: em cada ataque fica a nota mais forte; saem o resto da nota
+    anterior lido de novo e os ecos fracos enquanto outra soa."""
+    groups = []
+    for n in sorted(notes, key=lambda n: n.start):
+        if groups and n.start - groups[-1][0].start < 0.08:
+            groups[-1].append(n)
+        else:
+            groups.append([n])
+    out = []
+    for g in groups:
+        n = max(g, key=lambda x: x.velocity)
+        if out and n.start < out[-1].end - 0.08 and n.velocity < 0.8 * out[-1].velocity:
+            continue
+        out.append(n)
+    return out
+
+
 def beat_grid(audio_path, bpm):
     """Instantes (s) de cada tempo, medidos no áudio, perto do andamento dado."""
     import librosa
@@ -152,7 +170,7 @@ def render(events, n_bars, per_bar, hold=False):
 
 
 def convert(midi_path, instrument="guitar", bpm=None, title="Transcrição", ts="4/4", grid=16,
-            audio=None, clean=False, voices=False, bass_clef=False):
+            audio=None, clean=False, voices=False, bass_clef=False, single=False):
     tuning = TUNINGS[instrument]
     num, den = (int(x) for x in ts.split("/"))
     per_bar = num * 16 // den  # semicolcheias por compasso
@@ -162,8 +180,10 @@ def convert(midi_path, instrument="guitar", bpm=None, title="Transcrição", ts=
     lo = min(tuning["midi"])
     hi = max(tuning["midi"]) + tuning["max_fret"]
     notes = [n for n in notes if lo <= n.pitch <= hi]
-    if clean:
+    if clean or single:
         notes = remove_ghosts(notes)
+    if single:
+        notes = one_at_a_time(notes)
     if not notes:
         raise SystemExit("Nenhuma nota na faixa do instrumento.")
 
@@ -276,8 +296,9 @@ def main():
     ap.add_argument("--clean", action="store_true", help="remover harmônicos e notas muito fracas")
     ap.add_argument("--voices", action="store_true", help="baixo e melodia em duas vozes")
     ap.add_argument("--bass-clef", action="store_true", help="além da partitura do violão, o baixo numa pauta em clave de fá")
+    ap.add_argument("--melody", action="store_true", help="a música é uma melodia de uma nota por vez (tira notas a mais)")
     a = ap.parse_args()
-    text, bpm, n = convert(a.midi, a.instrument, a.bpm, a.title, a.ts, a.grid, a.audio, a.clean, a.voices, a.bass_clef)
+    text, bpm, n = convert(a.midi, a.instrument, a.bpm, a.title, a.ts, a.grid, a.audio, a.clean, a.voices, a.bass_clef, a.melody)
     with open(a.out, "w", encoding="utf-8") as f:
         f.write(text)
     print(f"alphaTex salvo em {a.out} ({n} compassos, {bpm} bpm)", file=sys.stderr)

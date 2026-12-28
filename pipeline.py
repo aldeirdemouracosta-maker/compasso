@@ -43,6 +43,7 @@ def main():
     ap.add_argument("--follow-beat", action="store_true", help="alinhar pelos tempos do áudio (precisa de --bpm)")
     ap.add_argument("--voices", action="store_true", help="baixo e melodia em duas vozes (violão solo)")
     ap.add_argument("--bass-clef", action="store_true", help="além da partitura do violão, o baixo numa pauta em clave de fá")
+    ap.add_argument("--melody", action="store_true", help="a música é uma melodia de uma nota por vez (tira notas a mais)")
     ap.add_argument("--no-separation", action="store_true", help="não separar stems")
     ap.add_argument("--name", help="nome da pasta de saída")
     a = ap.parse_args()
@@ -88,6 +89,8 @@ def main():
         cmd.append("--voices")
     if a.bass_clef:
         cmd.append("--bass-clef")
+    if a.melody:
+        cmd.append("--melody")
     if a.follow_beat:
         cmd += ["--audio", audio]
     run(cmd)
