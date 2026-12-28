@@ -289,6 +289,8 @@
       <select id="speed" class="sr" aria-hidden="true" tabindex="-1">
         <option value="0.5">50%</option><option value="0.75">75%</option><option value="1" selected>100%</option><option value="1.25">125%</option>
       </select>
+      <div class="labelrow"><span>Tom</span><select id="tom" aria-label="Mudar o tom da música" style="max-width:65%;background:var(--bg-deep);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-sm);padding:6px 8px;font:inherit;font-size:13px"></select></div>
+      <p class="hint" id="tom-hint" hidden style="margin:0"></p>
       <div class="row" style="justify-content:space-between;flex-wrap:wrap">
         <label class="toggle" title="Desligado: modo mudo, só o cursor e o metrônomo"><input type="checkbox" id="som" checked><span class="track"></span>Som do instrumento</label>
         <label class="toggle"><input type="checkbox" id="metro"><span class="track"></span><svg class="ic"><use href="#i-metronome"/></svg>Metrônomo</label>
@@ -713,6 +715,107 @@ $('media-file').onchange = e => { const f = e.target.files[0]; if (f) loadLocal(
   }
   $('pa-dir').onchange = $('pa-files').onchange = e => { carregar([...e.target.files]); e.target.value = ''; };
   $('pa-busca').oninput = listar;
+})();
+
+// ---------- mudar o tom: sobe ou desce as notas, a armadura, o som e as casas da tablatura ----------
+(() => {
+  const MAI = ['Dó','Ré♭','Ré','Mi♭','Mi','Fá','Fá♯','Sol','Lá♭','Lá','Si♭','Si'];
+  const MEN = ['Dó','Dó♯','Ré','Mi♭','Mi','Fá','Fá♯','Sol','Sol♯','Lá','Si♭','Si'];
+  // perfis de Krumhansl: estimam o tom quando a partitura não traz armadura (caso das transcrições)
+  const P_MAI = [6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88];
+  const P_MEN = [6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
+  const mod = x => ((x % 12) + 12) % 12;
+  const quintas = (t, menor) => { const q = mod((menor ? t + 3 : t) * 7); return q > 6 ? q - 12 : q; };
+  let orig = null;   // notas e armaduras como vieram
+  const staves = () => api.score.tracks.flatMap(t => t.staves).filter(st => !st.isPercussion);
+  const beatsDe = bar => bar.voices.flatMap(v => v.beats);
+  const todas = () => staves().flatMap(st => st.bars.flatMap(b => beatsDe(b).flatMap(bt => bt.notes.map(n => ({ n, dur: bt.playbackDuration })))));
+
+  function estimar() {
+    const ks = api.score.masterBars[0].keySignature || 0, bar = api.score.tracks[0].staves[0].bars[0];
+    if (ks) { const menor = bar.keySignatureType === 1; return { t: mod(ks * 7 + (menor ? 9 : 0)), menor }; }
+    const h = Array(12).fill(0); for (const x of todas()) h[mod(x.n.realValue)] += x.dur || 1;
+    const corr = (p, t) => { const a = h.map((_, i) => h[mod(i + t)]), ma = a.reduce((x, y) => x + y) / 12, mp = p.reduce((x, y) => x + y) / 12;
+      let n = 0, da = 0, dp = 0; a.forEach((v, i) => { n += (v - ma) * (p[i] - mp); da += (v - ma) ** 2; dp += (p[i] - mp) ** 2; }); return n / Math.sqrt(da * dp || 1); };
+    // relativos (Dó maior / Lá menor) usam as mesmas notas: o baixo que abre e o que fecha a música desempatam
+    const porCompasso = api.score.masterBars.map((_, i) => staves().flatMap(st => beatsDe(st.bars[i] || { voices: [] }).filter(b => b.notes.length)));
+    const comNotas = porCompasso.filter(x => x.length);
+    const baixo = bts => bts && bts.length ? mod(Math.min(...bts.flatMap(b => b.notes.map(n => n.realValue)))) : -1;
+    const abre = baixo(comNotas[0] && comNotas[0].filter(b => b.playbackStart === Math.min(...comNotas[0].map(x => x.playbackStart))));
+    const ult = comNotas[comNotas.length - 1], fecha = baixo(ult && ult.filter(b => b.playbackStart === Math.max(...ult.map(x => x.playbackStart))));
+    let best = { c: -2, t: 0, menor: false };
+    for (let t = 0; t < 12; t++) for (const [p, menor] of [[P_MAI, false], [P_MEN, true]]) { const c = corr(p, t) + (t === fecha ? .12 : 0) + (t === abre ? .08 : 0); if (c > best.c) best = { c, t, menor }; }
+    return best;
+  }
+  function montar() {
+    const sel = $('tom'); sel.textContent = ''; $('tom-hint').hidden = true;
+    if (!api.score) return;
+    const k0 = estimar();
+    orig = { key: k0, notas: new Map(todas().map(({ n }) => [n, { string: n.string, fret: n.fret, midi: n.realValue, octave: n.octave, tone: n.tone }])),
+             armaduras: api.score.tracks.flatMap(t => t.staves).flatMap(st => st.bars.map(b => [b, b.keySignature, b.keySignatureType])) };
+    for (let k = -5; k <= 6; k++) {
+      const o = document.createElement('option'); o.value = k;
+      o.textContent = `${(k0.menor ? MEN : MAI)[mod(k0.t + k)]} ${k0.menor ? 'menor' : 'maior'}` + (k ? ` (${k > 0 ? '+' : ''}${k})` : ' (original)');
+      sel.appendChild(o);
+    }
+    sel.value = '0';
+  }
+  // melhor corda e casa para as notas que soam juntas: perto da posição original e sem abrir demais a mão
+  function casas(notas, tun, k, fora) {
+    const alvo = notas.map(n => {
+      let m = orig.notas.get(n).midi + k; const lo = Math.min(...tun), hi = Math.max(...tun) + 19;
+      if (m < lo) { m += 12; fora.add(n); } if (m > hi) { m -= 12; fora.add(n); }
+      return m;
+    });
+    let best = null;
+    const tenta = (i, usadas, esc, custo) => {
+      if (best && custo >= best.custo) return;
+      if (i === notas.length) {
+        const f = esc.filter(e => e.fret).map(e => e.fret), c = custo + (f.length ? Math.max(...f) - Math.min(...f) : 0);
+        if (!best || c < best.custo) best = { custo: c, esc: [...esc] };
+        return;
+      }
+      for (let s = 1; s <= tun.length; s++) {
+        const fret = alvo[i] - tun[tun.length - s];
+        if (usadas.has(s) || fret < 0 || fret > 19) continue;
+        const o = orig.notas.get(notas[i]);
+        usadas.add(s); esc.push({ string: s, fret });
+        tenta(i + 1, usadas, esc, custo + fret * .3 + Math.abs(s - o.string) * .5 + Math.abs(fret - o.fret) * .1);
+        usadas.delete(s); esc.pop();
+      }
+    };
+    tenta(0, new Set(), [], 0);
+    notas.forEach((n, i) => {
+      if (best) { n.string = best.esc[i].string; n.fret = best.esc[i].fret; }
+      else { n.fret = Math.max(0, alvo[i] - tun[tun.length - n.string]); fora.add(n); }
+    });
+  }
+  function aplicar(k) {
+    const fora = new Set();
+    for (const st of staves()) for (const bar of st.bars) {
+      const juntos = new Map();
+      for (const bt of beatsDe(bar)) { if (!juntos.has(bt.playbackStart)) juntos.set(bt.playbackStart, []); juntos.get(bt.playbackStart).push(...bt.notes); }
+      for (const [, notas] of [...juntos].sort((a, b) => a[0] - b[0])) {
+        const corda = [];
+        for (const n of notas) {
+          const o = orig.notas.get(n); if (!o) continue;
+          if (!k) { if (n.isStringed) { n.string = o.string; n.fret = o.fret; } else { n.octave = o.octave; n.tone = o.tone; } }
+          else if (n.isTieDestination && n.tieOrigin && n.isStringed) { n.string = n.tieOrigin.string; n.fret = n.tieOrigin.fret; }
+          else if (n.isStringed) corda.push(n);
+          else { const m = o.midi + k; n.octave = Math.floor(m / 12); n.tone = mod(m); }
+        }
+        if (corda.length) casas(corda, st.tuning, k, fora);
+      }
+    }
+    const q = quintas(mod(orig.key.t + k), orig.key.menor);
+    for (const [bar, ks, tipo] of orig.armaduras) { bar.keySignature = k ? q : ks; bar.keySignatureType = k ? (orig.key.menor ? 1 : 0) : tipo; }
+    fingerMap = null; harpMap = null;
+    applyLabels(); api.loadMidiForScore(); aplicarSom(); api.render();
+    const h = $('tom-hint'); h.hidden = !k;
+    h.textContent = k ? 'O áudio ou vídeo original continua no tom antigo.' + (fora.size ? ` ${fora.size} nota(s) mudaram de oitava para caber no instrumento.` : '') : '';
+  }
+  api.scoreLoaded.on(() => setTimeout(montar, 0));
+  $('tom').onchange = () => { if (api.score && orig) { api.stop(); aplicar(parseInt($('tom').value, 10)); } };
 })();
 
 // ---------- sincronização: o cursor da partitura segue a mídia ----------
