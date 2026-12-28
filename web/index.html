@@ -21,7 +21,7 @@
   * { box-sizing:border-box; }
   html, body { height:100%; }
   body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 var(--f-ui); -webkit-font-smoothing:antialiased; }
-  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  .sr { left:0; top:0; position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
   :focus-visible { outline:2px solid var(--gold); outline-offset:2px; border-radius:var(--r-sm); }
   .ic { width:20px; height:20px; flex:none; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
   .ic.solid { fill:currentColor; }
@@ -171,7 +171,8 @@
   /* ---------- folha de partitura ---------- */
   .sheet { background:var(--paper); border-radius:6px 6px 14px 14px; color:#111; box-shadow:0 26px 50px rgba(0,0,0,.34), 0 0 0 1px rgba(0,0,0,.2);
            position:relative; border-top:6px solid var(--gold); }
-  #score { height:min(64vh,620px); overflow:auto; padding:6px 10px; }
+  #score-wrap { height:min(64vh,620px); overflow:auto; }
+  #score { padding:6px 10px; }
   .at-cursor-bar { background:rgba(217,181,106,.20); }
   .at-selection div { background:rgba(217,181,106,.13); }
   .at-cursor-beat { background:#c2934a; width:3px; }
@@ -210,7 +211,7 @@
     .transport { order:0; } .main { order:1; } details.card { order:2; }
     .stage { gap:14px; }
     .top { flex-wrap:wrap; gap:10px; padding:10px 14px; } .tabs { margin-left:0; } .status { margin-left:auto; }
-    #score { height:60vh; }
+    #score-wrap { height:60vh; }
   }
   [hidden] { display:none !important; }
   textarea { width:100%; min-height:150px; background:var(--bg); color:var(--ink); border:1px solid var(--line); border-radius:11px; padding:10px; font:12.5px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace; resize:vertical; }
@@ -232,16 +233,56 @@
   .status { margin:auto 0 0; flex-direction:column; text-align:center; font-size:12px; }
   .stage { grid-template-columns:minmax(0,1fr); padding:18px 24px 0; }
   .stage .side, .stage .main { min-width:0; }
-  .transport { grid-column:1/-1; order:3; position:sticky; bottom:0; z-index:10; flex-direction:row; flex-wrap:wrap; align-items:center; gap:14px 22px; border-radius:18px 18px 0 0; }
-  .transport .now { margin-left:0; text-align:left; }
-  .transport .labelrow { justify-content:flex-start; }
-  .transport .hint { flex-basis:100%; }
-  #mais { display:none; }
+  .transport { grid-column:1/-1; order:3; position:sticky; bottom:12px; z-index:10; display:grid; grid-template-columns:auto minmax(0,1fr) auto auto; grid-template-areas:"barras barras barras barras" "play info ajustes tiles" "dica dica dica dica"; align-items:center; gap:8px 20px; margin:0 0 12px; padding:8px 16px 12px; border-radius:16px; background:var(--bg-deep); border:1px solid var(--line-soft); box-shadow:none; }
+  .dk-barras { grid-area:barras; display:flex; gap:2px; min-width:0; }
+  .dk-barras:empty { display:none; }
+  .dk-barras button { flex:1; min-width:0; height:16px; padding:6px 0; border:0; background:none; cursor:pointer; }
+  .dk-barras button::before { content:""; display:block; height:4px; border-radius:2px; background:var(--line); }
+  .dk-barras button:hover::before { background:var(--faint); }
+  .dk-barras button.feito::before { background:var(--gold); }
+  .dk-barras button[aria-current="true"]::before { background:var(--ink); }
+  .dk-info { grid-area:info; min-width:0; }
+  .dk-info b { display:block; font:600 15px/1.3 var(--f-ui); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .dk-info > span { display:block; color:var(--mute); font-size:12.5px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  #now-speed { display:none; }
+  .transport .main-row { grid-area:play; gap:6px; flex-direction:row-reverse; }
+  .transport .btn.play { width:48px; height:48px; background:var(--gold); box-shadow:none; }
+  .transport .btn.play .ic { width:22px; height:22px; }
+  .transport .btn.stop { width:40px; height:40px; border:0; background:none; }
+  .dk-ajustes { grid-area:ajustes; display:flex; align-items:center; gap:8px; }
+  .dk-ajustes .seg { border:0; border-radius:10px; background:var(--raise); padding:3px; }
+  .dk-ajustes .seg button { height:34px; min-width:44px; border-radius:8px; }
+  .dk-ajustes .seg button[aria-pressed="true"] { background:var(--ink); color:var(--bg); box-shadow:none; }
+  .dk-tom { display:flex; align-items:center; height:40px; padding:0 6px; border-radius:10px; background:var(--raise); }
+  .dk-tom .ic { display:none; }
+  .dk-tom select { border:0; background:transparent; color:var(--ink); font:600 13px var(--f-ui); padding:8px 4px; max-width:190px; cursor:pointer; }
+  .dk-tom option { background:var(--raise); }
+  .dk-tiles { grid-area:tiles; display:flex; justify-content:flex-end; gap:6px; }
+  .tile { position:relative; display:grid; place-items:center; width:40px; height:40px; border-radius:10px; color:var(--mute); cursor:pointer; list-style:none; }
+  .tile::-webkit-details-marker { display:none; }
+  .tile:hover { background:var(--raise); }
+  .tile input { position:absolute; inset:0; margin:0; opacity:0; cursor:pointer; }
+  .tile .ic { width:20px; height:20px; }
+  .tile:has(input:checked), .dk-mais[open] > .tile { background:var(--raise); color:var(--gold); }
+  .tile:has(input:focus-visible) { outline:2px solid var(--gold); outline-offset:2px; }
+  .dk-mais { position:relative; }
+  .dk-pop { position:absolute; right:0; bottom:50px; display:flex; flex-direction:column; align-items:flex-start; gap:12px; width:max-content; padding:14px 16px; border-radius:12px; background:var(--raise); border:1px solid var(--line); box-shadow:0 12px 30px rgba(0,0,0,.4); }
+  .dk-sync { display:flex; align-items:center; gap:8px; color:var(--mute); font-size:13px; }
+  .dk-sync input { width:70px; }
+  .transport:has(#follow:not(:checked)) .dk-sync { display:none; }
+  .transport .hint { grid-area:dica; margin:0; }
+  @media (min-width:901px) {
+    body[data-area="tocar"] #p-score { display:flex; flex-direction:column; gap:14px; height:100vh; }
+  }
+  body[data-area="tocar"] #p-score { align-items:stretch; }
+  body[data-area="tocar"] .main { flex:1; min-height:0; }
+  body[data-area="tocar"] .sheet { flex:1; min-height:0; display:flex; flex-direction:column; }
+  body[data-area="tocar"] #score-wrap { flex:1; min-height:0; }
+  body[data-area="tocar"] .transport { position:static; }
   body[data-area="tocar"] .side, body[data-area="tocar"] .ruler, body[data-area="treino"] .main, body[data-area="treino"] .transport, body[data-area="treino"] .side > :not(#tv-card), body[data-area="estudar"] #tv-card { display:none !important; }
-  body[data-area="tocar"] #score { height:max(340px, calc(100vh - 210px)); }
   body[data-area="estudar"] .stage { grid-template-columns:392px minmax(0,1fr); }
   body[data-area="estudar"] .side { max-height:calc(100vh - 170px); top:12px; }
-  body[data-area="estudar"] #score { height:52vh; }
+  body[data-area="estudar"] #score-wrap { height:52vh; }
   body[data-area="treino"] .side { display:flex; position:static; max-height:none; width:min(640px,100%); margin:0 auto 24px; }
   .media { max-width:1500px; padding:36px 48px; }
   .lib-head h1 { margin:0; font:700 clamp(32px,4vw,52px)/1.1 var(--f-title); }
@@ -276,14 +317,20 @@
     .stage, body[data-area="estudar"] .stage { grid-template-columns:minmax(0,1fr); padding:8px 10px 0; }
     body[data-area="estudar"] .side { display:contents; }
     body[data-area="estudar"] details.card { order:2; }
-    .transport { bottom:66px; gap:8px; padding:10px; margin:0 -10px; }
-    #mais { display:inline-flex; order:2; }
-    .transport .main-row { gap:10px; }
-    .transport:not(.aberto) .vel > span { display:none; }
-    .transport:not(.aberto) #mais { margin-left:auto; height:30px; }
-    .transport:not(.aberto) > :not(.main-row):not(#mais):not(.vel) { display:none; }
-    .transport .now { display:none; }
-    body[data-area="tocar"] #score { height:max(300px, calc(100vh - 310px)); }
+    .transport { bottom:74px; }
+    body[data-area="tocar"] #p-score { display:flex; flex-direction:column; gap:10px; height:calc(100dvh - 116px); min-height:460px; }
+    body[data-area="tocar"] .transport { margin-bottom:8px; }
+  }
+  @media (max-width:760px) {
+    .transport { grid-template-columns:auto minmax(0,1fr) auto; grid-template-areas:"barras barras barras" "play info tiles" "ajustes ajustes ajustes" "dica dica dica"; gap:8px 12px; padding:8px 12px 12px; }
+    .dk-ajustes { justify-content:space-between; }
+  }
+  @media (max-width:430px) {
+    .transport .btn.stop { display:none; }
+    .dk-ajustes .seg button { min-width:36px; padding:0 4px; }
+    .dk-tom select { max-width:112px; }
+  }
+  @media (max-width:900px) {
     .media { padding:20px 14px; }
     .album { grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
     .lib-cards { grid-template-columns:minmax(0,1fr); }
@@ -614,29 +661,32 @@
   </div>
 
     <div class="transport">
-      <button class="btn sm" id="mais" aria-expanded="false">Mais ajustes</button>
+      <div class="dk-barras" id="dk-barras" role="group" aria-label="Compassos da música: toque para ir até um deles"></div>
+      <div class="dk-info"><b id="dk-titulo">Nenhuma música</b><span><span id="dk-pos">Abra uma na Biblioteca</span> <span id="now-speed">100%</span></span></div>
       <div class="main-row">
-        <button class="btn primary play" id="play" aria-label="Tocar"><svg class="ic" id="play-ic"><use href="#i-play"/></svg></button>
         <button class="btn stop" id="stop" aria-label="Parar"><svg class="ic"><use href="#i-stop"/></svg></button>
-        <div class="now"><b id="now-speed">100%</b><span>velocidade</span></div>
+        <button class="btn primary play" id="play" aria-label="Tocar"><svg class="ic" id="play-ic"><use href="#i-play"/></svg></button>
       </div>
-      <div class="labelrow vel"><span><svg class="ic"><use href="#i-gauge"/></svg>Velocidade</span>
-        <div class="seg" data-for="speed" role="group" aria-label="Velocidade">
+      <div class="dk-ajustes">
+        <div class="vel"><span class="sr">Velocidade em porcentagem</span><div class="seg" data-for="speed" role="group" aria-label="Velocidade">
           <button data-v="0.5">50</button><button data-v="0.75">75</button><button data-v="1" aria-pressed="true">100</button><button data-v="1.25">125</button>
-        </div>
+        </div></div>
+        <label class="dk-tom"><svg class="ic"><use href="#i-score"/></svg><span class="sr">Tom</span><select id="tom" aria-label="Mudar o tom da música"></select></label>
       </div>
       <select id="speed" class="sr" aria-hidden="true" tabindex="-1">
         <option value="0.5">50%</option><option value="0.75">75%</option><option value="1" selected>100%</option><option value="1.25">125%</option>
       </select>
-      <div class="labelrow"><span>Tom</span><select id="tom" aria-label="Mudar o tom da música" style="max-width:65%;background:var(--bg-deep);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-sm);padding:6px 8px;font:inherit;font-size:13px"></select></div>
-      <p class="hint" id="tom-hint" hidden style="margin:0"></p>
-      <div class="row" style="justify-content:space-between;flex-wrap:wrap">
-        <label class="toggle" title="Desligado: modo mudo, só o cursor e o metrônomo"><input type="checkbox" id="som" checked><span class="track"></span>Som do instrumento</label>
-        <label class="toggle"><input type="checkbox" id="metro"><span class="track"></span><svg class="ic"><use href="#i-metronome"/></svg>Metrônomo</label>
-        <label class="toggle"><input type="checkbox" id="follow"><span class="track"></span><svg class="ic"><use href="#i-sync"/></svg>Seguir o vídeo</label>
+      <div class="dk-tiles">
+        <label class="tile" title="Som do instrumento"><input type="checkbox" id="som" checked aria-label="Som do instrumento"><svg class="ic"><use href="#i-score"/></svg></label>
+        <label class="tile" title="Metrônomo"><input type="checkbox" id="metro" aria-label="Metrônomo"><svg class="ic"><use href="#i-metronome"/></svg></label>
+        <details class="dk-mais"><summary class="tile" title="Mais opções" aria-label="Mais opções"><svg class="ic"><use href="#i-video"/></svg></summary>
+          <div class="dk-pop">
+            <label class="toggle"><input type="checkbox" id="follow"><span class="track"></span>Seguir o vídeo</label>
+            <label class="dk-sync">Ajuste de sincronia <input type="number" id="offset" value="0" step="0.1" aria-label="Ajuste em segundos"> s</label>
+          </div>
+        </details>
       </div>
-      <div class="labelrow"><span><svg class="ic"><use href="#i-timer"/></svg>Ajuste de sincronia</span>
-        <span class="field"><input type="number" id="offset" value="0" step="0.1" aria-label="Ajuste em segundos"> s</span></div>
+      <p class="hint" id="tom-hint" hidden style="margin:0"></p>
     </div>
 </section>
 
@@ -679,7 +729,6 @@ function show(which) {
   if ((which === 'score' || which === 'study') && api) { api.render(); setTimeout(() => api.score && renderEval(), 80); }
 }
 Object.keys(AREAS).forEach(k => $('t-' + k).onclick = () => show(k));
-$('mais').onclick = () => $('mais').setAttribute('aria-expanded', String($('mais').parentElement.classList.toggle('aberto')));
 
 // ---------- alphaTab ----------
 const api = new alphaTab.AlphaTabApi($('score'), {
@@ -688,7 +737,7 @@ const api = new alphaTab.AlphaTabApi($('score'), {
   player: {
     enablePlayer: true,
     soundFont: 'alphatab/soundfont/sonivox.sf2',
-    scrollElement: $('score'),
+    scrollElement: $('score-wrap'),
     enableCursor: true,
     enableAnimatedBeatCursor: true,
   },
@@ -1826,6 +1875,25 @@ $('ev-cal').onclick = () => {
     $('ev-lat').textContent = `latência: ${ev.latency.toFixed(0)} ms (mediana de ${ds.length} batidas)`; ctx.close();
   }, 1000 + N * beat * 1000 + 800);
 };
+
+// ---------- player: título, compassos clicáveis e posição ----------
+let dkAtual = 0;
+function dkMarca(i) {
+  dkAtual = i;
+  [...$('dk-barras').children].forEach((b, k) => { b.classList.toggle('feito', k < i); b.setAttribute('aria-current', String(k === i)); });
+  $('dk-pos').textContent = `Compasso ${i + 1} de ${$('dk-barras').children.length}`;
+}
+api.scoreLoaded.on(score => {
+  $('dk-titulo').textContent = score.title || 'Sem título';
+  $('dk-barras').replaceChildren(...score.masterBars.map((mb, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', `Ir para o compasso ${i + 1}`);
+    b.onclick = () => { const m = api.score.masterBars[i]; api.tickPosition = api.tickCache ? api.tickCache.getMasterBarStart(m) : m.start; dkMarca(i); };
+    return b;
+  }));
+  dkMarca(0);
+});
+api.playedBeatChanged.on(beat => dkMarca(beat.voice.bar.index));
+$('stop').addEventListener('click', () => { if (api.score) dkMarca(0); });
 
 // ---------- abertura e álbum ----------
 const moldura = (svg, extra) => `<div style="${extra}">${svg}</div>`;
