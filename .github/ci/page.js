@@ -13,6 +13,11 @@ const { chromium } = require('playwright');
   await p.click('#album .capa');
   await p.waitForFunction(() => window.__renderDone && api.score.title === 'Frère Jacques', null, { timeout: 60000 }).catch(() => errs.push('BIBLIOTECA não abriu o exemplo'));
   if ((await p.evaluate(() => api.score.masterBars.length)) !== 8) errs.push('EXEMPLO deveria ter 8 compassos');
+  await p.waitForTimeout(1500);
+  if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)) errs.push('TOCAR a página ficou mais larga que a tela');
+  await p.click('#dk-barras button >> nth=4');
+  if ((await p.textContent('#dk-pos')) !== 'Compasso 5 de 8') errs.push('PLAYER não saltou de compasso');
+  if ((await p.textContent('#dk-titulo')) !== 'Frère Jacques') errs.push('PLAYER sem o título');
   await p.click('#t-study');
   await p.waitForTimeout(1500);
   const load = async tex => {
