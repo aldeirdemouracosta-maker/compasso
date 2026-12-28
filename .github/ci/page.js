@@ -84,6 +84,11 @@ const { chromium } = require('playwright');
   if (t2.alturas !== sobe) errs.push(`TOM +2 errado: ${t0.alturas} -> ${t2.alturas}`);
   if (t2.ks !== 2) errs.push('TOM +2 deveria ter armadura de Ré (2 sustenidos): ' + t2.ks);
   if (t0b.casas !== t0.casas || t0b.alturas !== t0.alturas) errs.push('TOM original não voltou');
+  // No celular os controles principais precisam continuar à vista.
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.click('#t-score');
+  await p.waitForTimeout(500);
+  for (const id of ['play', 'stop']) if (!(await p.isVisible('#' + id))) errs.push('CELULAR sem o botão ' + id);
   console.log('instrumentos testados:', insts.length, '| erros:', errs.length ? errs : 'nenhum');
   await b.close();
   if (errs.length) process.exit(1);
