@@ -289,7 +289,8 @@
       <select id="speed" class="sr" aria-hidden="true" tabindex="-1">
         <option value="0.5">50%</option><option value="0.75">75%</option><option value="1" selected>100%</option><option value="1.25">125%</option>
       </select>
-      <div class="row" style="justify-content:space-between">
+      <div class="row" style="justify-content:space-between;flex-wrap:wrap">
+        <label class="toggle" title="Desligado: modo mudo, só o cursor e o metrônomo"><input type="checkbox" id="som" checked><span class="track"></span>Som do instrumento</label>
         <label class="toggle"><input type="checkbox" id="metro"><span class="track"></span><svg class="ic"><use href="#i-metronome"/></svg>Metrônomo</label>
         <label class="toggle"><input type="checkbox" id="follow"><span class="track"></span><svg class="ic"><use href="#i-sync"/></svg>Seguir o vídeo</label>
       </div>
@@ -625,6 +626,11 @@ $('play').onclick = () => api.playPause();
 $('stop').onclick = () => api.stop();
 $('speed').onchange = e => { api.playbackSpeed = parseFloat(e.target.value); $('now-speed').textContent = Math.round(api.playbackSpeed * 100) + '%'; };
 $('metro').onchange = e => { api.metronomeVolume = e.target.checked ? 1 : 0; };
+// treino com som, ou mudo: cala só o instrumento; o cursor e o metrônomo continuam
+const aplicarSom = () => { if (api.score) api.changeTrackMute(api.score.tracks, !$('som').checked); };
+$('som').onchange = aplicarSom;
+api.playerReady.on(aplicarSom);
+api.scoreLoaded.on(() => setTimeout(aplicarSom, 0));
 
 // ---------- mídia (YouTube ou arquivo local) ----------
 let media = null;  // { getTime(): segundos, isPlaying(): bool }
