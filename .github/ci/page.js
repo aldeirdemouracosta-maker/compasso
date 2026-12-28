@@ -48,6 +48,14 @@ const { chromium } = require('playwright');
   await p.click('#pa-lista button');
   await p.waitForFunction(() => window.__renderDone && api.score.title === 'Pasta', null, { timeout: 30000 }).catch(() => errs.push('PASTA não abriu a partitura'));
   if (!(await p.isVisible('#pa-audio'))) errs.push('PASTA sem o player de áudio');
+  // Som do instrumento: o botão cala e devolve a faixa (o metrônomo não muda).
+  const mudos = await p.evaluate(() => {
+    const vistos = [], orig = api.changeTrackMute.bind(api);
+    api.changeTrackMute = (t, m) => { vistos.push(m); orig(t, m); };
+    const c = document.getElementById('som'); c.checked = false; c.onchange(); c.checked = true; c.onchange();
+    return vistos.join();
+  });
+  if (mudos !== 'true,false') errs.push('SOM não calou e devolveu a faixa: ' + mudos);
   console.log('instrumentos testados:', insts.length, '| erros:', errs.length ? errs : 'nenhum');
   await b.close();
   if (errs.length) process.exit(1);
