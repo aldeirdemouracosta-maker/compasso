@@ -18,6 +18,8 @@ Fluxo: `yt-dlp` → `Demucs` (separa guitarra/baixo/piano) → `Basic Pitch` (á
 
 Na página: depois da abertura há quatro áreas. **Biblioteca** (exemplos, pasta de estudo, abrir partitura, YouTube ou áudio local), **Tocar** (partitura + tablatura com a barra de tocar embaixo), **Estudar** (trechos, sílabas, sequência de loops e avaliação de ritmo) e **Treino** (batidas e acordes de violão).
 
+**No Android:** abra a página pelo GitHub Pages no Chrome, toque no menu (⋮) e em **Instalar app** (ou **Adicionar à tela inicial**). Precisa de internet para abrir.
+
 ## Recursos de estudo (na página)
 - **Trechos:** arraste sobre a partitura ou digite compassos; loop, velocidade 50–125%, metrônomo, "subir velocidade a cada volta".
 - **Sequência de loops:** `50% x2, 75% x2, 100% x4` repete o trecho em velocidades crescentes.
