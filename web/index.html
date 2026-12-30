@@ -361,6 +361,14 @@
     .retrato.grande .foto { height:300px; overflow:hidden; }
     .retrato figcaption { margin-top:10px; text-align:center; color:#3a2d20; font:700 20px var(--f-title); }
   }
+  .lib-nota { margin:-8px 0 0; color:var(--mute); font-size:13px; }
+  .ritmos { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:8px; }
+  .ritmo { display:flex; align-items:center; gap:8px; padding:8px 8px 8px 14px; border-radius:12px; background:var(--bg-deep); border:1px solid var(--line-soft); }
+  .ritmo div { flex:1; min-width:0; }
+  .ritmo b { display:block; font-size:14px; }
+  .ritmo span { color:var(--mute); font-size:12px; letter-spacing:.12em; white-space:nowrap; }
+  .ritmo button { height:36px; padding:0 10px; border:0; border-radius:9px; background:var(--raise); color:var(--ink); font:600 12.5px var(--f-ui); cursor:pointer; }
+  .ritmo button:hover { background:var(--gold); color:var(--gold-ink); }
 </style>
 </head>
 <body>
@@ -413,6 +421,9 @@
 <section class="panel media" id="p-video">
   <div class="lib-head"><h1>Seu álbum</h1><p>Escolha uma música para começar.</p></div>
   <div class="album" id="album"></div>
+  <h2 class="lib-h2">Estudos por ritmo</h2>
+  <p class="lib-nota">Exercícios curtos com as batidas do Treino. Na partitura, ⊓ é para baixo e V é para cima.</p>
+  <div class="ritmos" id="ritmos"></div>
   <div class="lib-cards"><details class="card" id="pa-card" open>
       <summary><span class="badge"><svg class="ic"><use href="#i-folder"/></svg></span><span><div class="ttl">Minha pasta de estudo</div><div class="sub" id="pa-sub">Partituras e áudios do seu aparelho</div></span><svg class="ic chev"><use href="#i-chev"/></svg></summary>
       <div class="body">
@@ -1988,6 +1999,7 @@ if (song) {
     'G': ['320003', '210003', 'Sol'], 'Gm': ['355333', '134111', 'Sol menor (pestana)'], 'G7': ['320001', '320001', 'Sol com sétima'],
     'A': ['x02220', '001230', 'Lá'], 'Am': ['x02210', '002310', 'Lá menor'], 'A7': ['x02020', '002030', 'Lá com sétima'],
     'Bb': ['x13331', '012341', 'Si bemol (pestana)'], 'Bm': ['x24432', '013421', 'Si menor (pestana)'], 'B7': ['x21202', '021304', 'Si com sétima'] };
+  window.BATIDAS = BUILT; window.ACORDES = CH;
   function progression() {
     const v = $$('tv-prog').value, raw = (v === 'custom' ? $$('tv-prog-custom').value : v).split(/[\s,|-]+/).filter(Boolean);
     const fix = c => c[0].toUpperCase() + c.slice(1);
@@ -2127,6 +2139,67 @@ if (song) {
     else if (e.key === 'ArrowRight' && !e.target.matches('select,input[type=range]')) { st.bpm = Math.min(240, st.bpm + 1); draw(); e.preventDefault(); }
   });
   fillSelect(); draw();
+})();
+</script>
+<script>
+// ---------- estudos por ritmo: feitos a partir das batidas e dos acordes do Treino ----------
+(() => {
+  // [andamento (semínima), acordes, compasso, pausa seca]
+  const ESTUDOS = {
+    'Balada Sertaneja': [76, 'C G Am F', '6 8'], 'Sertanejo universitário': [88, 'G D Em C', '4 4'], 'Arrocha': [80, 'Am F C G', '4 4'],
+    'Pop balada': [72, 'C Am F G', '4 4'], 'Folk 4/4': [90, 'G C D G', '4 4'], 'Rock colcheias': [100, 'A D E A', '4 4'],
+    'Samba': [92, 'Am Dm E7 Am', '4 4'], 'Pagode': [84, 'D Bm Em A7', '4 4'], 'Bossa nova': [70, 'Dm G7 C A7', '4 4'],
+    'Baião': [90, 'A7 D7 A7 E7', '4 4'], 'Xote': [78, 'Am G F E7', '4 4'], 'Forró': [104, 'D G A7 D', '4 4'],
+    'Marcha': [96, 'C F G7 C', '2 4'], 'Valsa 3/4': [104, 'C G7 C G7', '3 4'], 'Reggae': [76, 'Am Dm Am E7', '4 4'],
+    'Funk abafado': [92, 'Em Am B7 Em', '4 4'], 'Só descidas': [70, 'C G C G', '2 4'],
+  };
+  const casas = ac => [...ACORDES[ac][0]].map((f, i) => f === 'x' ? null : [+f, 6 - i]).filter(Boolean);   // [casa, corda]
+  const nota = ([f, c], morta) => `${morta ? 'x' : f}.${c}`;
+  // junta cada toque com as pausas que o seguem (a corda continua soando), em colcheias
+  function toques(padrao, seco) {
+    const out = [];
+    padrao.forEach(k => { const u = out[out.length - 1]; if (k === '.' && u && u.k !== '.' && !seco && u.n < 3) u.n++; else out.push({ k, n: 1 }); });
+    return out;
+  }
+  const dur = n => ['', '8', '4', '4'][n];
+  function compasso(ac, padrao, tipo, seco) {
+    const todas = casas(ac);
+    let i = 0;
+    return toques(padrao, seco).map(({ k, n }, p) => {
+      const ef = n === 3 ? ['d'] : [];
+      if (k === '.') return `r.${dur(n)}${ef.length ? '{d}' : ''}`;
+      let notas;
+      if (tipo === 'batida') {
+        notas = (k === 'U' ? todas.slice(-4) : todas).map(x => nota(x, k === 'M'));
+        ef.push(k === 'U' ? 'su' : 'sd');
+      } else {
+        const agudas = todas.filter(x => x[1] <= 3), graves = todas.filter(x => x[1] >= 4);
+        if (p === 0) notas = [nota(todas[0]), nota(agudas[0])];
+        else if (k === 'D' && p % 4 === 0 && graves.length > 1) notas = [nota(graves[1], k === 'M')];
+        else notas = [nota(agudas[[1, 2, 1, 0][i++ % 4]], k === 'M')];
+      }
+      if (p === 0) ef.push(`txt "${ac}"`);
+      return `(${notas.join(' ')}).${dur(n)}${ef.length ? `{${ef.join(' ')}}` : ''}`;
+    }).join(' ');
+  }
+  window.estudoTex = (nome, tipo) => {
+    const [bpm, acordes, ts] = ESTUDOS[nome], lista = acordes.split(' '), padrao = [...BATIDAS[nome]];
+    const fim = { '4 4': '1', '3 4': '2{d}', '6 8': '2{d}', '2 4': '2' }[ts];
+    const final = casas(lista[0]), corpo = lista.map(ac => compasso(ac, padrao, tipo, nome === 'Reggae'));
+    corpo.push(`(${final.map(x => nota(x)).join(' ')}).${fim}`.replace(/\{d\}$/, ' {d}').replace(/ \{d\}$/, '{d}'));
+    return `\\title "${nome}"\n\\subtitle "${tipo === 'batida' ? 'Batida' : 'Dedilhado'}"\n\\tempo ${bpm}\n\\tuning E4 B3 G3 D3 A2 E2\n\\ts ${ts}\n\\staff{score tabs}\n\\instrument 25\n.\n${corpo.join(' | ')} |`;
+  };
+  Object.keys(ESTUDOS).forEach(nome => {
+    const linha = document.createElement('div'); linha.className = 'ritmo';
+    const setas = BATIDAS[nome].map(k => ({ D: '↓', U: '↑', M: '×', '.': '·' })[k]).join('');
+    linha.innerHTML = `<div><b>${nome}</b><span>${setas}</span></div>`;
+    [['batida', 'Batida'], ['dedilhado', 'Dedilhado']].forEach(([tipo, rotulo]) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = rotulo; b.setAttribute('aria-label', `${rotulo} de ${nome}`);
+      b.onclick = () => { show('score'); api.tex(estudoTex(nome, tipo)); };
+      linha.appendChild(b);
+    });
+    $('ritmos').appendChild(linha);
+  });
 })();
 </script>
 </body>

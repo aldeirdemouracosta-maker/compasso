@@ -84,6 +84,23 @@ const { chromium } = require('playwright');
   if (t2.alturas !== sobe) errs.push(`TOM +2 errado: ${t0.alturas} -> ${t2.alturas}`);
   if (t2.ks !== 2) errs.push('TOM +2 deveria ter armadura de Ré (2 sustenidos): ' + t2.ks);
   if (t0b.casas !== t0.casas || t0b.alturas !== t0.alturas) errs.push('TOM original não voltou');
+  // Estudos por ritmo: todos carregam e cada compasso fecha certinho.
+  const estudos = await p.$$eval('.ritmo b', els => els.map(e => e.textContent));
+  if (estudos.length !== 17) errs.push('ESTUDOS deveria ter 17 ritmos: ' + estudos.length);
+  for (const nome of estudos) for (const tipo of ['batida', 'dedilhado']) {
+    const r = await p.evaluate(([nome, tipo]) => new Promise(ok => {
+      window.__renderDone = false; let n = 0;
+      api.tex(estudoTex(nome, tipo));
+      const espera = () => {
+        if (window.__renderDone && api.score.title === nome && api.score.subTitle.toLowerCase() === tipo)
+          return ok(api.score.masterBars.length === 5 && api.score.tracks[0].staves[0].bars.every(b => b.voices[0].beats.reduce((s, x) => s + x.playbackDuration, 0) === b.masterBar.calculateDuration()));
+        if (++n > 300) return ok('não carregou');
+        setTimeout(espera, 100);
+      };
+      espera();
+    }), [nome, tipo]);
+    if (r !== true) errs.push(`ESTUDO ${nome} (${tipo}): ${r === false ? 'compasso não fecha' : r}`);
+  }
   // No celular os controles principais precisam continuar à vista.
   await p.setViewportSize({ width: 390, height: 844 });
   await p.click('#t-score');
