@@ -260,7 +260,9 @@
   .dk-tom { display:flex; align-items:center; height:40px; padding:0 6px; border-radius:10px; background:var(--raise); }
   .dk-tom .ic { display:none; }
   .dk-tom select { border:0; background:transparent; color:var(--ink); font:600 13px var(--f-ui); padding:8px 4px; max-width:190px; cursor:pointer; }
-  .dk-tom option { background:var(--raise); }
+  .dk-tom option, .dk-faixa option { background:var(--raise); }
+  .dk-faixa { display:flex; align-items:center; height:40px; padding:0 6px; border-radius:10px; background:var(--raise); min-width:0; }
+  .dk-faixa select { border:0; background:transparent; color:var(--ink); font:600 13px var(--f-ui); padding:8px 4px; max-width:190px; min-width:0; cursor:pointer; }
   .dk-tiles { grid-area:tiles; display:flex; justify-content:flex-end; gap:6px; }
   .tile { position:relative; display:grid; place-items:center; width:40px; height:40px; border-radius:10px; color:var(--mute); cursor:pointer; list-style:none; }
   .tile::-webkit-details-marker { display:none; }
@@ -325,7 +327,11 @@
     body[data-area="tocar"] #p-score { display:flex; flex-direction:column; gap:10px; height:calc(100dvh - 116px); min-height:460px; }
     body[data-area="tocar"] .transport { margin-bottom:8px; }
   }
+  @media (max-width:1400px) and (min-width:761px) { .dk-ajustes:has(.dk-faixa:not([hidden])) { flex-wrap:wrap; justify-content:flex-end; } }
   @media (max-width:760px) {
+    .dk-ajustes { flex-wrap:wrap; }
+    .dk-faixa { flex:1 1 100%; } .dk-faixa select { flex:1; max-width:none; }
+    .dk-ajustes:has(.dk-faixa:not([hidden])) .dk-tom { flex:1; } .dk-ajustes:has(.dk-faixa:not([hidden])) .dk-tom select { flex:1; max-width:none; }
     .transport { grid-template-columns:auto minmax(0,1fr) auto; grid-template-areas:"barras barras barras" "play info tiles" "ajustes ajustes ajustes" "dica dica dica"; gap:8px 12px; padding:8px 12px 12px; }
     .dk-ajustes { justify-content:space-between; }
   }
@@ -710,6 +716,7 @@
         <div class="vel"><span class="sr">Velocidade em porcentagem</span><div class="seg" data-for="speed" role="group" aria-label="Velocidade">
           <button data-v="0.5">50</button><button data-v="0.75">75</button><button data-v="1" aria-pressed="true">100</button><button data-v="1.25">125</button>
         </div></div>
+        <label class="dk-faixa" hidden><span class="sr">Instrumento na tela</span><select id="faixa"></select></label>
         <label class="dk-tom"><svg class="ic"><use href="#i-score"/></svg><span class="sr">Tom</span><select id="tom" aria-label="Mudar o tom da música"></select></label>
       </div>
       <select id="speed" class="sr" aria-hidden="true" tabindex="-1">
@@ -746,6 +753,10 @@ const calib = { active: false, hits: [] };
 const wrapHandlers = [];
 let lastT = 0;
 
+
+// instrumento escolhido numa grade com vários (0 = o primeiro)
+let faixa = 0;
+const trk = () => api.score.tracks[faixa] || api.score.tracks[0];
 
 // ---------- controles segmentados (botões que comandam um <select> escondido) ----------
 function syncSeg(id) {
@@ -812,6 +823,20 @@ const aplicarSom = () => { if (api.score) api.changeTrackMute(api.score.tracks, 
 $('som').onchange = aplicarSom;
 api.playerReady.on(aplicarSom);
 api.scoreLoaded.on(() => setTimeout(aplicarSom, 0));
+// ---------- escolher o instrumento na tela (o som continua com todos) ----------
+api.scoreLoaded.on(score => {
+  faixa = 0;
+  const nomes = score.tracks.map((t, i) => new Option(t.name || `Instrumento ${i + 1}`, i));
+  $('faixa').replaceChildren(...nomes, new Option('Todos os instrumentos', 'all'));
+  $('faixa').parentElement.hidden = score.tracks.length < 2;
+});
+$('faixa').onchange = () => {
+  const v = $('faixa').value;
+  faixa = v === 'all' ? 0 : +v;
+  fingerMap = null; harpMap = null; lastActiveBeats = [];
+  api.renderTracks(v === 'all' ? api.score.tracks : [api.score.tracks[faixa]]);
+  applyClef(); applyLabels(); computeFingering(); showGuitarNow(null); renderEval();
+};
 
 // ---------- mídia (YouTube ou arquivo local) ----------
 let media = null;  // { getTime(): segundos, isPlaying(): bool }
@@ -1267,7 +1292,7 @@ function instKind() {
   const fourths = t.length === 4 && srt.every((v, i) => i === 0 || v - srt[i - 1] === 5);
   if (fourths && srt[0] >= 26 && srt[0] <= 30 && (trackProg() === 32 || trackProg() === 43)) return 'dbass';   // mi-lá-ré-sol (E1 A1 D2 G2), timbre de contrabaixo acústico/orquestral
   if (t.length <= 5 && Math.min(...t) < 40) return 'bass';                     // corda grave abaixo do mi do violão
-  const prog = api.score.tracks[0].playbackInfo && api.score.tracks[0].playbackInfo.program;
+  const prog = trk().playbackInfo && trk().playbackInfo.program;
   if (fifths && srt[0] >= 46 && srt[0] <= 50) return 'viola';   // dó-sol-ré-lá (C3 G3 D4 A4), quintas uma quinta abaixo do violino
   if (t.length === 4 && Math.min(...t) >= 52 && Math.min(...t) <= 58 && Math.max(...t) >= 74 && Math.max(...t) <= 78 && (prog === 40 || prog === 110)) return 'violin';   // mesma afinação do bandolim: só o timbre (violino GM 40) distingue
   if (t.length === 4 && Math.min(...t) >= 52 && Math.min(...t) <= 58 && Math.max(...t) >= 74 && Math.max(...t) <= 78) return 'bandolim';   // sol-ré-lá-mi (G3 D4 A4 E5), em quintas
@@ -1279,8 +1304,8 @@ const isVln = () => ['violin', 'viola', 'cello'].includes(instKind());
 const isKeys = () => ['harp', 'piano', 'organ'].includes(instKind());
 const isBass = () => instKind() === 'bass';
 // pauta que manda nos dedos: a que tem tablatura (com o baixo em clave de fá ela é a última), senão a primeira
-const mainStaff = () => { const s = api.score.tracks[0].staves; return s.find(x => x.showTablature) || s[0]; };
-const trackProg = () => { const pi = api.score && api.score.tracks[0].playbackInfo; return pi ? pi.program : -1; };
+const mainStaff = () => { const s = trk().staves; return s.find(x => x.showTablature) || s[0]; };
+const trackProg = () => { const pi = api.score && trk().playbackInfo; return pi ? pi.program : -1; };
 // tempos de todas as vozes do compasso, na ordem em que soam
 const allBeats = bar => bar.voices.flatMap(v => v.isEmpty ? [] : v.beats).sort((a, b) => a.playbackStart - b.playbackStart);
 // Escolhe a posição da mão esquerda em cada tempo minimizando o custo total (Viterbi):
@@ -1320,7 +1345,7 @@ function computeHarp() {
   if (harpMap) return harpMap;
   harpMap = new Map();
   if (!api.score) return harpMap;
-  const staves = api.score.tracks[0].staves, G = parseInt($('g-harp-grp').value, 10) || 3, ev = {}, organ = instKind() === 'organ';   // ev['R:0'] = eventos da mão direita na voz 0, etc.
+  const staves = trk().staves, G = parseInt($('g-harp-grp').value, 10) || 3, ev = {}, organ = instKind() === 'organ';   // ev['R:0'] = eventos da mão direita na voz 0, etc.
   staves.forEach((st, si) => st.bars.forEach(bar => bar.voices.forEach((v, vi) => { if (!v) return;   // todas as vozes; cada uma recebe dedos sozinha
     v.beats.forEach(b => { if (!b.notes.length) return;
       const sorted = b.notes.slice().sort((x, y) => y.realValue - x.realValue);
@@ -1526,7 +1551,7 @@ api.scoreLoaded.on(() => { fingerMap = null; harpMap = null; setTimeout(applyCle
 let clefBusy = false;
 function applyClef() {
   if (!api.score || clefBusy) return;
-  const st = api.score.tracks[0].staves[0], C = alphaTab.model.Clef, k = instKind();
+  const st = trk().staves[0], C = alphaTab.model.Clef, k = instKind();
   const on = $('g-clef').checked, mode = $('g-clef-cello').value;
   let changed = false, prev = C.F4;
   st.bars.forEach(b => { if (b._origClef === undefined) b._origClef = b.clef;
@@ -1681,7 +1706,7 @@ function movelTonic() {
 // antes da tônica seguinte). Abaixo: vírgula (do,  do,,). Acima: apóstrofo (do'  do'').
 function movelRef(tonic) {
   for (const mb of api.score.masterBars) {
-    const bar = api.score.tracks[0].staves[0].bars[mb.index], v = bar && bar.voices[0];
+    const bar = trk().staves[0].bars[mb.index], v = bar && bar.voices[0];
     const b = v && v.beats.find(x => !x.isRest && x.notes.length);
     if (b) return tonic + 12 * Math.floor((b.notes[0].realValue - tonic) / 12);
   }
@@ -1696,7 +1721,7 @@ function movelName(midi, tonic, minor, ref) {
 function applyLabels() {
   if (!api.score) return;
   $('movel-opts').hidden = $('kodaly-mode').value !== 'movel' && !$('hands-on').checked;
-  const mode = $('kodaly-mode').value, track = api.score.tracks[0], staff = track.staves[0];
+  const mode = $('kodaly-mode').value, track = trk(), staff = track.staves[0];
   api.score.masterBars.forEach((mb, i) => {
     const bar = staff.bars[i]; if (!bar) return;
     const cells = analyzeBar(barEvents(mb, bar));
@@ -1751,7 +1776,7 @@ $('ev-lat').textContent = ev.latency ? `latência: ${ev.latency.toFixed(0)} ms` 
 function expectedOnsets() {                      // ms (tempo da música, sem velocidade) das notas do trecho
   const out = [], bpm = api.score.tempo || 120, msPerTick = 60000 / (bpm * 960);
   const r = api.playbackRange;
-  api.score.tracks[0].staves.flatMap(st => st.bars).forEach(bar => {
+  trk().staves.flatMap(st => st.bars).forEach(bar => {
     bar.voices.forEach(v => v.beats.forEach(b => {
       if (b.isRest || !b.notes.length) return;
       const t = b.absolutePlaybackStart;          // absoluto na música (ticks)
