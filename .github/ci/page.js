@@ -84,6 +84,19 @@ const { chromium } = require('playwright');
   if (t2.alturas !== sobe) errs.push(`TOM +2 errado: ${t0.alturas} -> ${t2.alturas}`);
   if (t2.ks !== 2) errs.push('TOM +2 deveria ter armadura de Ré (2 sustenidos): ' + t2.ks);
   if (t0b.casas !== t0.casas || t0b.alturas !== t0.alturas) errs.push('TOM original não voltou');
+  // Grade com vários instrumentos: o seletor troca o que aparece, sem erros.
+  await p.click('#t-score');
+  await p.evaluate(() => { window.__renderDone = false; api.tex('\\title "Grade"\n.\n\\track "Violão"\n\\staff{score tabs}\n\\tuning E4 B3 G3 D3 A2 E2\n0.1.4 1.1.4 3.1.4 0.1.4 |\n\\track "Baixo"\n\\staff{score tabs}\n\\tuning G2 D2 A1 E1\n3.3.2 3.4.2 |\n\\track "Solo"\n\\staff{score tabs}\n\\tuning E4 B3 G3 D3 A2 E2\n5.1.4 3.1.4 1.1.4 0.1.4 |'); });
+  await p.waitForFunction(() => window.__renderDone && api.score.title === 'Grade', null, { timeout: 30000 }).catch(() => errs.push('GRADE não carregou'));
+  await p.waitForTimeout(500);
+  const opcoes = await p.$$eval('#faixa option', o => o.map(x => x.textContent));
+  if (opcoes.join() !== 'Violão,Baixo,Solo,Todos os instrumentos') errs.push('GRADE opções: ' + opcoes.join());
+  for (const [v, esperado] of [['1', 'Baixo'], ['2', 'Solo'], ['all', 'Violão,Baixo,Solo'], ['0', 'Violão']]) {
+    await p.selectOption('#faixa', v);
+    await p.waitForTimeout(700);
+    const nomes = await p.evaluate(() => api.tracks.map(t => t.name).join());
+    if (nomes !== esperado) errs.push(`GRADE mostrando ${nomes} em vez de ${esperado}`);
+  }
   // Estudos por ritmo: todos carregam e cada compasso fecha certinho.
   const estudos = await p.$$eval('.ritmo b', els => els.map(e => e.textContent));
   if (estudos.length !== 17) errs.push('ESTUDOS deveria ter 17 ritmos: ' + estudos.length);
